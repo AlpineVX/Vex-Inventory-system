@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Gracefully silence benign Vite HMR WebSocket errors in iframe preview
+      window.addEventListener('error', function (e) {
+        if (e && (e.message?.includes('WebSocket') || String(e.error)?.includes('WebSocket'))) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        if (e && (String(e.reason)?.includes('WebSocket') || e.reason?.message?.includes('WebSocket'))) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      });
+    </script>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="VEX 654" />
+    <title>VEX Robotics Team 654 — Parts Inventory</title>
+    <meta name="description" content="Live VEX Robotics parts inventory synced with Google Sheets for Team 654 checkouts, team part lookup, and tournament pack lists." />
+    <meta property="og:title" content="VEX Robotics Team 654 — Parts Inventory" />
+    <meta property="og:description" content="Live VEX Robotics parts inventory synced with Google Sheets for Team 654 checkouts, team part lookup, and tournament pack lists." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <script type="module" crossorigin src="/assets/index-CfTvZ8SC.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BceIIBXt.css">
+  <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
+  <body class="bg-[#09090b] text-zinc-100 antialiased selection:bg-red-500/25 selection:text-red-200">
+    <div id="root"></div>
+  </body>
+</html>
+

@@ -157,6 +157,7 @@ flowchart LR
 | Guide | Description |
 |:---|:---|
 | [`docs/README.md`](docs/README.md) | Central Documentation Hub indexing guides for coaches, pit crew, and developers |
+| [`docs/MOBILE_APPS_GUIDE.md`](docs/MOBILE_APPS_GUIDE.md) | Android `.apk` download builds, Apple iOS Xcode setup, and dual website/app sync guide |
 | [`docs/COMPETITION_RUNBOOK.md`](docs/COMPETITION_RUNBOOK.md) | Pre-event checklist, Competition Holds, venue offline pit workflow, and Monday reconciliation |
 | [`docs/ENGINEERING_NOTEBOOK_BRIEF.md`](docs/ENGINEERING_NOTEBOOK_BRIEF.md) | Architecture & iterative design writeup ready for VEX Competition Engineering Notebooks |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Client/server data flow, canonical ID parser, storage keys, and SSRF security guardrails |
@@ -231,7 +232,9 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 | `bun run test` | Unit, SSR, catalog invariants, `Code.gs` drift, doc links & SSRF guardrails (`scripts/verify.ts`) |
 | `bun run build` | Production Vite + PWA bundle into `dist/` |
 | `bun run start` | Production Express server on port `3000` |
-| `bun run create:qr-badges` | Regenerates QR badge PNGs in `public/` |
+| `bun run mobile:android` | Build web assets and sync into native `android/` Gradle project |
+| `bun run mobile:ios` | Build web assets and sync into native `ios/` Xcode workspace |
+| `bun run create:qr-badges` | Regenerates QR badge PNGs in `public/qr_badges/` |
 
 ---
 
@@ -255,6 +258,7 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 │   │   ├── ci.yml                    # Type-check, SSR/HTTP/SSRF checks, PWA build & weekly cron
 │   │   ├── codeql.yml                # Scheduled & PR TypeScript/JavaScript security scan
 │   │   ├── dependency-review.yml     # PR vulnerability & license gate
+│   │   ├── mobile-builds.yml         # Android APK build artifact & iOS Xcode build verification
 │   │   ├── pages.yml                 # Publishes static offline-ready pit preview to GitHub Pages
 │   │   ├── pr-labeler.yml            # Auto-labels PRs by changed directory
 │   │   ├── pr-quality.yml            # Conventional Commit PR titles, secret & conflict checks
@@ -280,7 +284,11 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 │   ├── ARCHITECTURE.md               # Client/server data flow, ID parsing & storage keys
 │   ├── COMPETITION_RUNBOOK.md        # Pre-event, pit table & post-tournament checklist
 │   ├── ENGINEERING_NOTEBOOK_BRIEF.md # Software design summary for VEX Engineering Notebooks
-│   └── GOOGLE_SHEETS_SETUP.md        # Step-by-step Apps Script & LOGS sync guide
+│   ├── GOOGLE_SHEETS_SETUP.md        # Step-by-step Apps Script & LOGS sync guide
+│   └── MOBILE_APPS_GUIDE.md          # Website + Android APK + Apple Xcode native guide
+├── android/                          # Native Capacitor Android project (Gradle / APK)
+├── ios/                              # Native Capacitor Apple Xcode project (iPhone / iPad)
+├── capacitor.config.json             # Unified native Android/iOS wrapper + CapacitorHttp config
 ├── CITATION.cff                      # GitHub sidebar citation metadata for VEX notebooks
 ├── Dockerfile                        # Multi-stage Bun production container with healthcheck
 ├── compose.yaml                      # One-command self-host orchestration on port 3000

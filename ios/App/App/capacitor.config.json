@@ -1,0 +1,21 @@
+{
+	"appId": "org.laketravis.vex654.inventory",
+	"appName": "VEX 654 Inventory",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"plugins": {
+		"CapacitorHttp": {
+			"enabled": true
+		}
+	},
+	"ios": {
+		"contentInset": "automatic",
+		"backgroundColor": "#09090b"
+	},
+	"android": {
+		"backgroundColor": "#09090b"
+	},
+	"packageClassList": []
+}

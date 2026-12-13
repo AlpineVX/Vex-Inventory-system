@@ -1,4 +1,20 @@
+import { Capacitor } from '@capacitor/core';
 import { InventoryItem, AuditLog, VexCategory, getCategoryDefaultLocation, classifyVexCategory, normalizeItemId, isValidVexId } from '../types';
+
+function getApiBaseUrl(): string | null {
+  try {
+    const customBase = (import.meta as any)?.env?.VITE_API_BASE_URL;
+    if (typeof customBase === 'string' && customBase.trim()) {
+      return customBase.trim().replace(/\/+$/, '');
+    }
+  } catch {}
+  try {
+    if (Capacitor.isNativePlatform()) {
+      return null; // Skip relative /api/* on native shell; use CapacitorHttp directly against Apps Script
+    }
+  } catch {}
+  return '';
+}
 
 const STORAGE_KEY_URL = 'vex_inventory_gas_url';
 const STORAGE_KEY_INVENTORY = 'vex_inventory_items_cache';
@@ -185,44 +201,47 @@ export async function fetchLiveInventory(apiUrl: string): Promise<{
   validateAppScriptUrl(cleanUrl);
 
   let rawData: SheetApiResponse | null = null;
+  const apiBase = getApiBaseUrl();
 
-  // 1. Try server-side proxy first (bypasses CORS & handles redirects cleanly)
-  try {
-    const proxyUrl = `/api/sync?url=${encodeURIComponent(cleanUrl)}`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 18000);
-
-    const proxyRes = await fetch(proxyUrl, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-
-    const proxyText = await proxyRes.text();
-    let proxyJson: any = null;
+  // 1. Try server-side proxy first when running as website or when VITE_API_BASE_URL is set
+  if (apiBase !== null) {
     try {
-      proxyJson = JSON.parse(proxyText);
-    } catch {
-      proxyJson = null;
-    }
+      const proxyUrl = `${apiBase}/api/sync?url=${encodeURIComponent(cleanUrl)}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 18000);
 
-    if (!proxyRes.ok) {
-      throw new Error(proxyJson?.error || `Server proxy error (HTTP ${proxyRes.status})`);
-    }
+      const proxyRes = await fetch(proxyUrl, {
+        method: 'GET',
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
 
-    if (proxyJson) {
-      rawData = proxyJson as SheetApiResponse;
-    }
-  } catch (proxyErr: any) {
-    // Only fall back to direct fetch on network/parse failures; surface actionable Apps Script/validation errors
-    const msg = String(proxyErr?.message || '');
-    const isNetworkOrParseError =
-      proxyErr?.name === 'AbortError' ||
-      msg.includes('Failed to fetch') ||
-      msg.includes('NetworkError') ||
-      msg.includes('Load failed');
-    if (msg && !isNetworkOrParseError) {
-      throw proxyErr;
+      const proxyText = await proxyRes.text();
+      let proxyJson: any = null;
+      try {
+        proxyJson = JSON.parse(proxyText);
+      } catch {
+        proxyJson = null;
+      }
+
+      if (!proxyRes.ok) {
+        throw new Error(proxyJson?.error || `Server proxy error (HTTP ${proxyRes.status})`);
+      }
+
+      if (proxyJson) {
+        rawData = proxyJson as SheetApiResponse;
+      }
+    } catch (proxyErr: any) {
+      // Only fall back to direct fetch on network/parse failures; surface actionable Apps Script/validation errors
+      const msg = String(proxyErr?.message || '');
+      const isNetworkOrParseError =
+        proxyErr?.name === 'AbortError' ||
+        msg.includes('Failed to fetch') ||
+        msg.includes('NetworkError') ||
+        msg.includes('Load failed');
+      if (msg && !isNetworkOrParseError) {
+        throw proxyErr;
+      }
     }
   }
 
@@ -520,51 +539,55 @@ export async function postInventoryAction(
     number: Number.isFinite(numericNumber) ? numericNumber : '',
   };
 
-  // 1. Try server proxy first
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 18000);
+  const apiBase = getApiBaseUrl();
 
-    const proxyRes = await fetch('/api/action', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        url: cleanUrl,
-        ...enhancedPayload,
-      }),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-    const proxyText = await proxyRes.text();
-    let json: any = null;
+  // 1. Try server proxy first when running as website or when VITE_API_BASE_URL is configured
+  if (apiBase !== null) {
     try {
-      json = JSON.parse(proxyText);
-    } catch {
-      json = null;
-    }
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 18000);
 
-    if (!proxyRes.ok) {
-      throw new Error(json?.error || `Proxy error (HTTP ${proxyRes.status})`);
-    }
+      const proxyRes = await fetch(`${apiBase}/api/action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: cleanUrl,
+          ...enhancedPayload,
+        }),
+        signal: controller.signal,
+      });
 
-    if (json && (json.status === 'error' || json.error)) {
-      throw new Error(json.message || json.error || 'Google Apps Script reported an error');
-    }
+      clearTimeout(timeoutId);
+      const proxyText = await proxyRes.text();
+      let json: any = null;
+      try {
+        json = JSON.parse(proxyText);
+      } catch {
+        json = null;
+      }
 
-    if (json) {
-      return json;
-    }
-  } catch (proxyErr: any) {
-    const msg = String(proxyErr?.message || '');
-    const isNetworkFailure =
-      msg.includes('Failed to fetch') ||
-      msg.includes('NetworkError') ||
-      msg.includes('Load failed');
-    if (msg && !isNetworkFailure) {
-      throw proxyErr;
+      if (!proxyRes.ok) {
+        throw new Error(json?.error || `Proxy error (HTTP ${proxyRes.status})`);
+      }
+
+      if (json && (json.status === 'error' || json.error)) {
+        throw new Error(json.message || json.error || 'Google Apps Script reported an error');
+      }
+
+      if (json) {
+        return json;
+      }
+    } catch (proxyErr: any) {
+      const msg = String(proxyErr?.message || '');
+      const isNetworkFailure =
+        msg.includes('Failed to fetch') ||
+        msg.includes('NetworkError') ||
+        msg.includes('Load failed');
+      if (msg && !isNetworkFailure) {
+        throw proxyErr;
+      }
     }
   }
 
