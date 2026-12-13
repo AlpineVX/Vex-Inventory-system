@@ -57,6 +57,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['assets/aistudio/image_*', 'assets/aistudio/preview_*', 'assets/aistudio/lt_logo_cutout.png', 'assets/aistudio/lt_logo_badge.png'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

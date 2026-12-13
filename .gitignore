@@ -1,10 +1,12 @@
 node_modules/
 build/
 dist/
+dev-dist/
 coverage/
 .aistudio/
 .vite/
 .turbo/
+.vercel/
 .DS_Store
 *.log
 *.tsbuildinfo

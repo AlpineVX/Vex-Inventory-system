@@ -156,6 +156,7 @@ flowchart LR
 ### Documentation Index
 | Guide | Description |
 |:---|:---|
+| [`docs/README.md`](docs/README.md) | Central Documentation Hub indexing guides for coaches, pit crew, and developers |
 | [`docs/COMPETITION_RUNBOOK.md`](docs/COMPETITION_RUNBOOK.md) | Pre-event checklist, Competition Holds, venue offline pit workflow, and Monday reconciliation |
 | [`docs/ENGINEERING_NOTEBOOK_BRIEF.md`](docs/ENGINEERING_NOTEBOOK_BRIEF.md) | Architecture & iterative design writeup ready for VEX Competition Engineering Notebooks |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Client/server data flow, canonical ID parser, storage keys, and SSRF security guardrails |
@@ -275,6 +276,7 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 │   │   ├── pit-cheatsheet.svg        # Shortcuts, ID shorthands & status tags reference card
 │   │   ├── ui-showcase.svg           # Desktop Command Center + Mobile Pit UI preview
 │   │   └── sync-architecture.svg     # 3-stage PWA, Express proxy & Google Sheets diagram
+│   ├── README.md                     # Documentation Hub index
 │   ├── ARCHITECTURE.md               # Client/server data flow, ID parsing & storage keys
 │   ├── COMPETITION_RUNBOOK.md        # Pre-event, pit table & post-tournament checklist
 │   ├── ENGINEERING_NOTEBOOK_BRIEF.md # Software design summary for VEX Engineering Notebooks
@@ -285,8 +287,13 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 ├── Makefile                          # Quick dev, test, build, Docker, and QR badge shortcuts
 ├── .prettierrc.json                  # Unified code formatting config
 ├── .dockerignore                     # Lean Docker build context exclusions
-├── public/                           # Club logos, PWA icons, favicon.ico & QR badges
+├── public/
+│   ├── brand/                        # Club logos (transparent, solid white & original)
+│   ├── qr_badges/                    # Generated QR sticker emblems & ready-to-use QR codes
+│   ├── assets/aistudio/              # Base emblem vector/cutout source files
+│   └── *.png / favicon.ico           # Root PWA manifest icons & browser favicon
 ├── scripts/
+│   ├── create-qr-badges.mjs          # QR badge & crest image generator script
 │   └── verify.ts                     # Unit, SSR, HTTP API, catalog, link-check & SSRF suite
 ├── src/
 │   ├── components/                   # 21 modular React UI views, CategoryIcon, drawers & modals
@@ -306,7 +313,6 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 ├── SECURITY.md                       # Proxy SSRF rules & vulnerability reporting policy
 ├── SUPPORT.md                        # Pit diagnostics & troubleshooting reference
 ├── LICENSE                           # MIT License
-├── create_qr_badges.mjs              # QR badge image generator script
 ├── server.ts                         # Express proxy + Vite/static server (port 3000)
 └── vite.config.ts                    # Vite 8 + Tailwind v4 + PWA configuration
 ```

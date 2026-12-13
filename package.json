@@ -12,7 +12,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx scripts/verify.ts",
-    "create:qr-badges": "node create_qr_badges.mjs"
+    "create:qr-badges": "node scripts/create-qr-badges.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
