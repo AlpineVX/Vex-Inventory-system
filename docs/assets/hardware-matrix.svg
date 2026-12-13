@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" role="img" aria-label="Tracked VEX V5 Hardware Catalog Matrix — 179 Parts Across 7 Categories">
+  <rect x="0" y="0" width="1200" height="250" rx="16" fill="#09090b" stroke="#27272d" stroke-width="1.5" />
+
+  <!-- Header Strip -->
+  <text x="32" y="34" fill="#f4f4f5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="800" letter-spacing="0.4">
+    SUPPORTED VEX V5 HARDWARE MATRIX · 179 STARTER PARTS
+  </text>
+  <rect x="938" y="16" width="230" height="26" rx="6" fill="#18181b" stroke="#c52329" />
+  <text x="1053" y="33" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">
+    VEX RULES &lt;R11&gt; · &lt;R12&gt; · &lt;R13&gt;
+  </text>
+
+  <!-- 7 Compact Category Cards (each 156px wide, 8px gap -> 7*156 + 6*8 = 1140px from x=30) -->
+  <g transform="translate(30, 56)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <!-- 1. Brain -->
+    <rect x="0" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="0" y="0" width="156" height="4" rx="2" fill="#c52329" />
+    <text x="14" y="28" fill="#c52329" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXB-*</text>
+    <text x="14" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">V5 Brain</text>
+    <text x="14" y="68" fill="#a1a1aa" font-size="11">276-4810</text>
+    <text x="14" y="114" fill="#f4f4f5" font-size="24" font-weight="800">20</text>
+    <text x="48" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="14" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="78" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Cabinet 1 · &lt;R11&gt;</text>
+
+    <!-- 2. Radio -->
+    <rect x="164" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="164" y="0" width="156" height="4" rx="2" fill="#c52329" />
+    <text x="178" y="28" fill="#c52329" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXR-*</text>
+    <text x="178" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">V5 Radio</text>
+    <text x="178" y="68" fill="#a1a1aa" font-size="11">276-4831</text>
+    <text x="178" y="114" fill="#f4f4f5" font-size="24" font-weight="800">30</text>
+    <text x="212" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="178" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="242" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Cabinet 1 · &lt;R11&gt;</text>
+
+    <!-- 3. Solenoid -->
+    <rect x="328" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="328" y="0" width="156" height="4" rx="2" fill="#f4f4f5" />
+    <text x="342" y="28" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXSOL-*</text>
+    <text x="342" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">Solenoid</text>
+    <text x="342" y="68" fill="#a1a1aa" font-size="11">276-8140 · 100 PSI</text>
+    <text x="342" y="114" fill="#f4f4f5" font-size="24" font-weight="800">31</text>
+    <text x="376" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="342" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="406" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Pneumatics · &lt;R12&gt;</text>
+
+    <!-- 4. Optical -->
+    <rect x="492" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="492" y="0" width="156" height="4" rx="2" fill="#f59e0b" />
+    <text x="506" y="28" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXS-O-*</text>
+    <text x="506" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">Optical</text>
+    <text x="506" y="68" fill="#a1a1aa" font-size="11">276-4833 · RGB/Hue</text>
+    <text x="506" y="114" fill="#f4f4f5" font-size="24" font-weight="800">33</text>
+    <text x="540" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="506" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="570" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Sensors · &lt;R13&gt;</text>
+
+    <!-- 5. Distance -->
+    <rect x="656" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="656" y="0" width="156" height="4" rx="2" fill="#f59e0b" />
+    <text x="670" y="28" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXS-DIST-*</text>
+    <text x="670" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">Distance</text>
+    <text x="670" y="68" fill="#a1a1aa" font-size="11">276-4834 · Laser</text>
+    <text x="670" y="114" fill="#f4f4f5" font-size="24" font-weight="800">30</text>
+    <text x="704" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="670" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="734" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Sensors · &lt;R13&gt;</text>
+
+    <!-- 6. Inertial -->
+    <rect x="820" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="820" y="0" width="156" height="4" rx="2" fill="#f59e0b" />
+    <text x="834" y="28" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXS-INER-*</text>
+    <text x="834" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">Inertial</text>
+    <text x="834" y="68" fill="#a1a1aa" font-size="11">276-4840 · 6-DOF</text>
+    <text x="834" y="114" fill="#f4f4f5" font-size="24" font-weight="800">11</text>
+    <text x="868" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="834" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="898" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Sensors · &lt;R13&gt;</text>
+
+    <!-- 7. Rotational -->
+    <rect x="984" y="0" width="156" height="168" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="984" y="0" width="156" height="4" rx="2" fill="#f59e0b" />
+    <text x="998" y="28" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">VEXS-ROT-*</text>
+    <text x="998" y="50" fill="#f4f4f5" font-size="14.5" font-weight="700">Rotational</text>
+    <text x="998" y="68" fill="#a1a1aa" font-size="11">276-6010 · Mag</text>
+    <text x="998" y="114" fill="#f4f4f5" font-size="24" font-weight="800">24</text>
+    <text x="1032" y="114" fill="#71717a" font-size="11">units</text>
+    <rect x="998" y="132" width="128" height="22" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="1062" y="147" text-anchor="middle" fill="#d4d4d8" font-size="10">Sensors · &lt;R13&gt;</text>
+  </g>
+</svg>

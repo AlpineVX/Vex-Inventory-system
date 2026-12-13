@@ -7,11 +7,70 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-async function startServer() {
+export const validateGasProxyUrl = (rawUrl: unknown): { url?: string; error?: string } => {
+  if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    return { error: 'Please provide a valid Google Apps Script Web App URL.' };
+  }
+
+  const trimmed = rawUrl.trim();
+
+  if (trimmed.includes('docs.google.com/spreadsheets')) {
+    return {
+      error:
+        "You entered the Google Sheet spreadsheet link instead of the Apps Script Web App URL. In your Google Sheet, click Extensions > Apps Script > Deploy > New deployment (or Manage deployments) > Select Web app > set 'Who has access' to 'Anyone' > Copy the URL ending in '/exec'.",
+    };
+  }
+
+  if (trimmed.endsWith('/edit') || trimmed.includes('/edit?')) {
+    return {
+      error:
+        "You entered the Apps Script Editor URL (/edit). Please click 'Deploy' (top right) > 'Manage deployments' > Copy the Web App URL that ends in '/exec'.",
+    };
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(trimmed);
+  } catch {
+    return { error: 'Invalid Google Apps Script Web App URL format. Please copy the full https:// URL.' };
+  }
+
+  if (parsedUrl.protocol !== 'https:') {
+    return { error: 'Google Apps Script Web App URL must use https://.' };
+  }
+
+  const host = parsedUrl.hostname.toLowerCase();
+  const isBlockedHost =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.startsWith('10.') ||
+    host.startsWith('192.168.') ||
+    host.startsWith('169.254.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+
+  if (isBlockedHost) {
+    return { error: 'Private or local network URLs are not permitted.' };
+  }
+
+  const isAllowedGasHost =
+    host === 'script.google.com' ||
+    host === 'script.googleusercontent.com' ||
+    host.endsWith('.script.google.com') ||
+    host.endsWith('.script.googleusercontent.com');
+
+  if (!isAllowedGasHost) {
+    return {
+      error: 'URL must be a valid Google Apps Script Web App endpoint (script.google.com).',
+    };
+  }
+
+  return { url: parsedUrl.toString() };
+};
+
+export function createApiApp() {
   const app = express();
-  const httpServer = http.createServer(app);
-  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
-  const isProd = process.env.NODE_ENV === 'production';
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
@@ -20,68 +79,6 @@ async function startServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });
-
-  const validateGasProxyUrl = (rawUrl: unknown): { url?: string; error?: string } => {
-    if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
-      return { error: 'Please provide a valid Google Apps Script Web App URL.' };
-    }
-
-    const trimmed = rawUrl.trim();
-
-    if (trimmed.includes('docs.google.com/spreadsheets')) {
-      return {
-        error:
-          "You entered the Google Sheet spreadsheet link instead of the Apps Script Web App URL. In your Google Sheet, click Extensions > Apps Script > Deploy > New deployment (or Manage deployments) > Select Web app > set 'Who has access' to 'Anyone' > Copy the URL ending in '/exec'.",
-      };
-    }
-
-    if (trimmed.endsWith('/edit') || trimmed.includes('/edit?')) {
-      return {
-        error:
-          "You entered the Apps Script Editor URL (/edit). Please click 'Deploy' (top right) > 'Manage deployments' > Copy the Web App URL that ends in '/exec'.",
-      };
-    }
-
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(trimmed);
-    } catch {
-      return { error: 'Invalid Google Apps Script Web App URL format. Please copy the full https:// URL.' };
-    }
-
-    if (parsedUrl.protocol !== 'https:') {
-      return { error: 'Google Apps Script Web App URL must use https://.' };
-    }
-
-    const host = parsedUrl.hostname.toLowerCase();
-    const isBlockedHost =
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host === '[::1]' ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      host.startsWith('169.254.') ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host);
-
-    if (isBlockedHost) {
-      return { error: 'Private or local network URLs are not permitted.' };
-    }
-
-    const isAllowedGasHost =
-      host === 'script.google.com' ||
-      host === 'script.googleusercontent.com' ||
-      host.endsWith('.script.google.com') ||
-      host.endsWith('.script.googleusercontent.com');
-
-    if (!isAllowedGasHost) {
-      return {
-        error: 'URL must be a valid Google Apps Script Web App endpoint (script.google.com).',
-      };
-    }
-
-    return { url: parsedUrl.toString() };
-  };
 
   // Google Apps Script Proxy GET endpoint (bypasses browser CORS & redirect limits)
   app.get('/api/sync', async (req: Request, res: Response) => {
@@ -467,6 +464,15 @@ async function startServer() {
     }
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = createApiApp();
+  const httpServer = http.createServer(app);
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
+  const isProd = process.env.NODE_ENV === 'production';
+
   // Mount Vite or static files
   if (!isProd) {
     const vite = await createViteServer({
@@ -493,7 +499,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (process.env.VEX_TEST_IMPORT !== '1') {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

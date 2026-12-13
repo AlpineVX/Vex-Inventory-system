@@ -7,11 +7,11 @@
 <br />
 <br />
 
-[![CI Pipeline](https://img.shields.io/badge/CI-Lint_%2B_SSR_Tests_%2B_Smoke_Test-c52329?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
+[![CI Pipeline](https://img.shields.io/badge/CI-Lint_%2B_SSR_%2B_SSRF_Tests-c52329?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
+[![GitHub Pages Demo](https://img.shields.io/badge/Pages-Static_Pit_Preview-111114?style=for-the-badge&logo=githubpages&logoColor=white)](.github/workflows/pages.yml)
 [![CodeQL](https://img.shields.io/badge/Security-CodeQL-111114?style=for-the-badge&logo=github&logoColor=white)](.github/workflows/codeql.yml)
 [![Version 1.4.0](https://img.shields.io/badge/Release-v1.4.0-c52329?style=for-the-badge)](CHANGELOG.md)
-[![React 19](https://img.shields.io/badge/React-19.0-111114?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-111114?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Docker Ready](https://img.shields.io/badge/Docker-Self_Host-111114?style=for-the-badge&logo=docker&logoColor=white)](compose.yaml)
 [![PWA Ready](https://img.shields.io/badge/PWA-Offline_Ready-111114?style=for-the-badge)](vite.config.ts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f4f4f5?style=for-the-badge)](LICENSE)
 
@@ -89,7 +89,14 @@ Designed specifically for one-handed phone use at tournament pit tables:
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard Shortcuts & Pit Cheatsheet
+
+<div align="center">
+  <img src="docs/assets/pit-cheatsheet.svg" alt="Club 654 Quick Reference — Shortcuts, Smart ID Shorthands, and Hardware Status Tags" width="100%" />
+</div>
+
+<details>
+<summary><strong>Full Keyboard Shortcut Reference</strong></summary>
 
 | Key | Action | What It Opens |
 |:---:|:---|:---|
@@ -102,6 +109,8 @@ Designed specifically for one-handed phone use at tournament pit tables:
 | `P` | **Print** | Print current view or checklist (`Ctrl+P`) |
 | `?` | **Shortcuts** | Open shortcuts help modal |
 | `Esc` | **Close** | Close open modals, drawers, or clear search focus |
+
+</details>
 
 ---
 
@@ -148,14 +157,22 @@ flowchart LR
 | Guide | Description |
 |:---|:---|
 | [`docs/COMPETITION_RUNBOOK.md`](docs/COMPETITION_RUNBOOK.md) | Pre-event checklist, Competition Holds, venue offline pit workflow, and Monday reconciliation |
+| [`docs/ENGINEERING_NOTEBOOK_BRIEF.md`](docs/ENGINEERING_NOTEBOOK_BRIEF.md) | Architecture & iterative design writeup ready for VEX Competition Engineering Notebooks |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Client/server data flow, canonical ID parser, storage keys, and SSRF security guardrails |
 | [`docs/GOOGLE_SHEETS_SETUP.md`](docs/GOOGLE_SHEETS_SETUP.md) | Step-by-step Apps Script `/exec` deployment and `LOGS`-only sync troubleshooting |
 | [`docs/apps-script/Code.gs`](docs/apps-script/Code.gs) | Copy-ready Google Apps Script source kept in sync with `src/services/sheetApi.ts` |
 | [`SUPPORT.md`](SUPPORT.md) | Self-checks, Admin PIN help, and bug/feature reporting links |
+| [`CITATION.cff`](CITATION.cff) | Machine-readable BibTeX/APA citation file (also in GitHub sidebar) |
 
 ---
 
 ## Supported VEX V5 Parts
+
+<div align="center">
+  <img src="docs/assets/hardware-matrix.svg" alt="Supported VEX V5 Hardware Catalog Matrix — 179 Parts Across 7 Categories" width="100%" />
+</div>
+
+<br />
 
 | Category | ID Prefix | VEX Part # | Interface | Operating Spec | Manual Rule | Storage |
 |:---|:---:|:---:|:---|:---|:---:|:---|
@@ -194,11 +211,15 @@ bun run dev
 ### Docker / Self-Host (Raspberry Pi or Club Server)
 
 ```bash
+# Recommended: Docker Compose with automatic restart & /api/health monitoring
+docker compose up -d --build
+
+# Or build & run directly:
 docker build -t vex-654-inventory .
 docker run -d -p 3000:3000 --name vex-654-pit vex-654-inventory
 ```
 
-The container serves the built Vite + PWA bundle through Express (`server.ts`) and monitors `/api/health`.
+The container serves the built Vite + PWA bundle through Express (`server.ts`) and monitors `/api/health`. Quick `Makefile` shortcuts (`make dev`, `make check`, `make docker-up`) are also included.
 
 ### Scripts
 
@@ -230,32 +251,43 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 │   │   ├── tournament_feedback.yml   # Post-tournament pit workflow debrief form
 │   │   └── config.yml                # Issue chooser docs & troubleshooting links
 │   ├── workflows/
-│   │   ├── ci.yml                    # Type-check, SSR/doc checks, PWA build, smoke test & summary
+│   │   ├── ci.yml                    # Type-check, SSR/HTTP/SSRF checks, PWA build & weekly cron
 │   │   ├── codeql.yml                # Scheduled & PR TypeScript/JavaScript security scan
+│   │   ├── dependency-review.yml     # PR vulnerability & license gate
+│   │   ├── pages.yml                 # Publishes static offline-ready pit preview to GitHub Pages
 │   │   ├── pr-labeler.yml            # Auto-labels PRs by changed directory
 │   │   ├── pr-quality.yml            # Conventional Commit PR titles, secret & conflict checks
-│   │   └── release.yml               # Builds, packages, and publishes GitHub Releases on v* tags
+│   │   ├── release.yml               # Builds, packages, and publishes GitHub Releases on v* tags
+│   │   └── stale.yml                 # Clean weekly issue/PR hygiene automation
 │   ├── CODEOWNERS                    # Area ownership for workflows, proxy, sync, and docs
+│   ├── PULL_REQUEST_TEMPLATE.md      # Pre-merge Desktop/Mobile screenshot & QA checklist
 │   ├── dependabot.yml                # Grouped weekly npm & GitHub Actions updates
 │   ├── labeler.yml                   # Path matching rules for PR labels
-│   ├── pull_request_template.md      # Pre-merge engineering checklist
 │   └── release.yml                   # Categorized release notes configuration
 ├── .vscode/
-│   └── extensions.json               # Recommended Tailwind, ESLint, Prettier & Mermaid extensions
+│   ├── extensions.json               # Recommended Tailwind, ESLint, Prettier & Mermaid extensions
+│   └── settings.json                 # Shared TypeScript SDK & Tailwind IntelliSense workspace rules
 ├── docs/
 │   ├── apps-script/Code.gs           # Auditable Google Apps Script Web App source
 │   ├── assets/
+│   │   ├── hardware-matrix.svg       # 7-category V5 hardware & VEX rule visual matrix
 │   │   ├── hero-banner.svg           # Obsidian/crimson GitHub README banner
+│   │   ├── pit-cheatsheet.svg        # Shortcuts, ID shorthands & status tags reference card
 │   │   ├── ui-showcase.svg           # Desktop Command Center + Mobile Pit UI preview
 │   │   └── sync-architecture.svg     # 3-stage PWA, Express proxy & Google Sheets diagram
 │   ├── ARCHITECTURE.md               # Client/server data flow, ID parsing & storage keys
 │   ├── COMPETITION_RUNBOOK.md        # Pre-event, pit table & post-tournament checklist
+│   ├── ENGINEERING_NOTEBOOK_BRIEF.md # Software design summary for VEX Engineering Notebooks
 │   └── GOOGLE_SHEETS_SETUP.md        # Step-by-step Apps Script & LOGS sync guide
+├── CITATION.cff                      # GitHub sidebar citation metadata for VEX notebooks
 ├── Dockerfile                        # Multi-stage Bun production container with healthcheck
+├── compose.yaml                      # One-command self-host orchestration on port 3000
+├── Makefile                          # Quick dev, test, build, Docker, and QR badge shortcuts
+├── .prettierrc.json                  # Unified code formatting config
 ├── .dockerignore                     # Lean Docker build context exclusions
 ├── public/                           # Club logos, PWA icons, favicon.ico & QR badges
 ├── scripts/
-│   └── verify.ts                     # Unit, SSR, JSON, doc-link, proxy SSRF & theme guardrails
+│   └── verify.ts                     # Unit, SSR, HTTP API, catalog, link-check & SSRF suite
 ├── src/
 │   ├── components/                   # 21 modular React UI views, CategoryIcon, drawers & modals
 │   ├── data/                         # 179-part baseline catalog & VEX V5 hardware specs
@@ -278,6 +310,31 @@ The container serves the built Vite + PWA bundle through Express (`server.ts`) a
 ├── server.ts                         # Express proxy + Vite/static server (port 3000)
 └── vite.config.ts                    # Vite 8 + Tailwind v4 + PWA configuration
 ```
+
+</details>
+
+---
+
+## Frequently Asked Questions
+
+<details>
+<summary><strong>Does it work without connecting a Google Sheet?</strong></summary>
+
+Yes. Out of the box, the app loads the complete 179-part starter catalog into local browser storage so teams can test checkouts, print QR bin labels, inspect hardware specs, and track pack lists completely offline—even on the static GitHub Pages preview.
+
+</details>
+
+<details>
+<summary><strong>Will syncing overwrite our existing Google Sheet formulas?</strong></summary>
+
+No. All checkouts and returns (`POST /api/action`) append strictly to the `LOGS` sheet via `doPost()`. Formula-driven category tabs (`BRAIN`, `RADIO`, `OPTICAL`, `DISTANCE`, `INERTIAL`, `ROTATIONAL`, `SOLENOIDS`) are read-only (`doGet()`).
+
+</details>
+
+<details>
+<summary><strong>How do Competition Holds & Needs Repair flags behave across syncs?</strong></summary>
+
+Admin **Competition Hold (`HOLD`)** locks and **`Needs Repair`** flags are persisted locally alongside live sheet syncs so tournament reserves and broken sensor warnings never disappear when refreshing from the spreadsheet, and both export cleanly inside Admin JSON backups.
 
 </details>
 

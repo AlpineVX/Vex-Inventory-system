@@ -37,8 +37,8 @@ Need help setting up the tracker for your team, fixing a Google Sheets sync snag
 
 ## Reporting a Bug or Requesting Parts
 
-- **App Bugs**: Open a [Bug Report](../../issues/new?template=bug_report.yml)
-- **Feature Ideas**: Open a [Feature Request](../../issues/new?template=feature_request.yml)
-- **New Hardware / Roster Changes**: Open a [Part Catalog or Team Roster Update](../../issues/new?template=part_catalog_update.yml)
-- **Tournament Pit Debrief**: Open a [Tournament Pit Feedback](../../issues/new?template=tournament_feedback.yml) issue
+- **App Bugs**: Open a [Bug Report](https://github.com/yln2k20trishanth/vex-robotics-inventory/issues/new?template=bug_report.yml)
+- **Feature Ideas**: Open a [Feature Request](https://github.com/yln2k20trishanth/vex-robotics-inventory/issues/new?template=feature_request.yml)
+- **New Hardware / Roster Changes**: Open a [Part Catalog or Team Roster Update](https://github.com/yln2k20trishanth/vex-robotics-inventory/issues/new?template=part_catalog_update.yml)
+- **Tournament Pit Debrief**: Open a [Tournament Pit Feedback](https://github.com/yln2k20trishanth/vex-robotics-inventory/issues/new?template=tournament_feedback.yml) issue
 - **Security Issues**: Follow [`SECURITY.md`](SECURITY.md) — never post private deployment URLs or emails in public issues.

@@ -477,22 +477,34 @@ function testRepositoryGuardrails(): void {
     'LICENSE',
     'docs/ARCHITECTURE.md',
     'docs/COMPETITION_RUNBOOK.md',
+    'docs/ENGINEERING_NOTEBOOK_BRIEF.md',
     'docs/GOOGLE_SHEETS_SETUP.md',
     'docs/apps-script/Code.gs',
     'docs/assets/hero-banner.svg',
     'docs/assets/ui-showcase.svg',
     'docs/assets/sync-architecture.svg',
+    'docs/assets/hardware-matrix.svg',
+    'docs/assets/pit-cheatsheet.svg',
+    'CITATION.cff',
     'Dockerfile',
+    'compose.yaml',
+    'Makefile',
     '.dockerignore',
+    '.prettierrc.json',
     '.devcontainer/devcontainer.json',
     '.vscode/extensions.json',
+    '.vscode/settings.json',
     '.github/CODEOWNERS',
+    '.github/PULL_REQUEST_TEMPLATE.md',
     '.github/ISSUE_TEMPLATE/tournament_feedback.yml',
     '.github/workflows/ci.yml',
     '.github/workflows/codeql.yml',
+    '.github/workflows/dependency-review.yml',
+    '.github/workflows/pages.yml',
     '.github/workflows/pr-labeler.yml',
     '.github/workflows/pr-quality.yml',
     '.github/workflows/release.yml',
+    '.github/workflows/stale.yml',
   ];
 
   for (const rel of requiredFiles) {
@@ -504,8 +516,10 @@ function testRepositoryGuardrails(): void {
     'package.json',
     'tsconfig.json',
     'metadata.json',
+    '.prettierrc.json',
     '.devcontainer/devcontainer.json',
     '.vscode/extensions.json',
+    '.vscode/settings.json',
   ]) {
     const raw = fs.readFileSync(path.join(root, jsonFile), 'utf8');
     const parsed = JSON.parse(raw);
@@ -520,16 +534,35 @@ function testRepositoryGuardrails(): void {
     `package.json version (${pkg.version}) must match a release heading in CHANGELOG.md`
   );
 
-  // Verify all local markdown & HTML href/src file references in README.md exist on disk
-  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  // Verify all local markdown & HTML href/src file references across all Markdown docs resolve on disk
+  const mdFiles = [
+    'README.md',
+    'CONTRIBUTING.md',
+    'SUPPORT.md',
+    'SECURITY.md',
+    'docs/ARCHITECTURE.md',
+    'docs/COMPETITION_RUNBOOK.md',
+    'docs/ENGINEERING_NOTEBOOK_BRIEF.md',
+    'docs/GOOGLE_SHEETS_SETUP.md',
+  ];
   const localRefRegex = /(?:\]\(|(?:href|src)=")([^"()\s]+)(?:"|\))/g;
-  let refMatch: RegExpExecArray | null;
-  while ((refMatch = localRefRegex.exec(readme)) !== null) {
-    const target = refMatch[1].split('#')[0];
-    if (!target || target.startsWith('http://') || target.startsWith('https://') || target.startsWith('mailto:')) {
-      continue;
+  for (const mdRel of mdFiles) {
+    const mdFull = path.join(root, mdRel);
+    const mdDir = path.dirname(mdFull);
+    const mdContent = fs.readFileSync(mdFull, 'utf8');
+    let refMatch: RegExpExecArray | null;
+    while ((refMatch = localRefRegex.exec(mdContent)) !== null) {
+      const target = refMatch[1].split('#')[0];
+      if (!target || target.startsWith('http://') || target.startsWith('https://') || target.startsWith('mailto:')) {
+        continue;
+      }
+      const resolved = path.resolve(mdDir, target);
+      const fromRoot = path.resolve(root, target);
+      assert(
+        fs.existsSync(resolved) || fs.existsSync(fromRoot),
+        `Broken local reference in ${mdRel}: ${target}`
+      );
     }
-    assert(fs.existsSync(path.join(root, target)), `Broken local README link/image reference: ${target}`);
   }
 
   // Verify docs/apps-script/Code.gs stays byte-for-byte synced with APPS_SCRIPT_SOURCE
@@ -540,7 +573,13 @@ function testRepositoryGuardrails(): void {
   );
 
   // Verify SVG assets under docs/assets contain no embedded script or javascript: links
-  for (const svgName of ['hero-banner.svg', 'ui-showcase.svg', 'sync-architecture.svg']) {
+  for (const svgName of [
+    'hero-banner.svg',
+    'ui-showcase.svg',
+    'sync-architecture.svg',
+    'hardware-matrix.svg',
+    'pit-cheatsheet.svg',
+  ]) {
     const svgRaw = fs.readFileSync(path.join(root, 'docs/assets', svgName), 'utf8');
     assert(!/<script\b/i.test(svgRaw) && !/javascript:/i.test(svgRaw), `Unsafe content in SVG asset: ${svgName}`);
   }
@@ -588,9 +627,86 @@ function testRepositoryGuardrails(): void {
   }
 }
 
-testPartIdNormalization();
-testStorageAndDisconnectPersistence();
-testSsrViews();
-testRepositoryGuardrails();
+async function testServerProxySsrfAndLiveHttp(): Promise<void> {
+  process.env.VEX_TEST_IMPORT = '1';
+  const { validateGasProxyUrl, createApiApp } = await import('../server');
 
-console.log('All VEX 654 Inventory checks passed.');
+  const blockedUrls = [
+    '',
+    'http://script.google.com/macros/s/test/exec',
+    'https://localhost:3000/exec',
+    'https://127.0.0.1/exec',
+    'https://10.0.0.1/exec',
+    'https://172.16.0.1/exec',
+    'https://192.168.1.10/exec',
+    'https://169.254.169.254/latest/meta-data',
+    'https://docs.google.com/spreadsheets/d/12345/edit',
+    'https://script.google.com/macros/s/test/edit',
+    'https://evil.example.com/macros/s/test/exec',
+  ];
+
+  for (const bad of blockedUrls) {
+    const res = validateGasProxyUrl(bad);
+    assert(Boolean(res.error) && !res.url, `Expected validateGasProxyUrl to reject: ${bad || '<empty>'}`);
+  }
+
+  const allowedUrls = [
+    'https://script.google.com/macros/s/abc123/exec',
+    'https://script.googleusercontent.com/macros/echo?user_content_key=test',
+  ];
+
+  for (const good of allowedUrls) {
+    const res = validateGasProxyUrl(good);
+    assert(Boolean(res.url) && !res.error, `Expected validateGasProxyUrl to allow: ${good}`);
+  }
+
+  // Live HTTP loopback integration check on Express API routes
+  const app = createApiApp();
+  const server = await new Promise<import('node:http').Server>((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  try {
+    const addr = server.address();
+    if (!addr || typeof addr === 'string') {
+      throw new Error('Ephemeral server address failed');
+    }
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert(healthRes.status === 200, `Expected /api/health 200, got ${healthRes.status}`);
+    const healthJson = (await healthRes.json()) as { status?: string };
+    assert(healthJson.status === 'ok', 'Expected /api/health status ok');
+
+    const blockedSyncRes = await fetch(
+      `${baseUrl}/api/sync?url=${encodeURIComponent('https://127.0.0.1/exec')}`
+    );
+    assert(blockedSyncRes.status === 400, `Expected SSRF /api/sync block 400, got ${blockedSyncRes.status}`);
+
+    const missingIdRes = await fetch(`${baseUrl}/api/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: 'https://script.google.com/macros/s/test/exec',
+        action: 'Check Out',
+        itemId: '',
+      }),
+    });
+    assert(missingIdRes.status === 400, `Expected /api/action empty itemId 400, got ${missingIdRes.status}`);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+async function main(): Promise<void> {
+  testPartIdNormalization();
+  testStorageAndDisconnectPersistence();
+  testSsrViews();
+  testRepositoryGuardrails();
+  await testServerProxySsrfAndLiveHttp();
+  console.log('All VEX 654 Inventory checks passed.');
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

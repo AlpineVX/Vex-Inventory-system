@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "VEX Robotics Team 654 — Parts Inventory Control"
+message: "If referencing this pit inventory platform in a VEX Engineering Notebook or club repository, cite it using the metadata below."
+type: software
+authors:
+  - given-names: Trishanth
+    family-names: Yakkala
+    affiliation: "Lake Travis High School VEX Robotics Club 654"
+version: 1.4.0
+date-released: "2026-12-13"
+license: MIT
+repository-code: "https://github.com/yln2k20trishanth/vex-robotics-inventory"
+keywords:
+  - vex-robotics
+  - vex-v5
+  - inventory-management
+  - pwa
+  - google-sheets
+  - react
+  - typescript

@@ -13,15 +13,17 @@ All contributors, students, and mentors are expected to keep collaboration respe
 ## Local Setup
 
 ### Requirements
-- [Bun](https://bun.sh/) *(recommended, matches `bun.lock`)* or **Node.js 20+**
+- [Bun](https://bun.sh/) *(recommended, matches `bun.lock`)* or **Node.js 22+** (`.nvmrc` included)
+- Or launch zero-setup in **GitHub Codespaces** (`.devcontainer/devcontainer.json`)
 - Any modern browser with Web Audio API support
 
 ### Quick Start
 ```bash
-git clone https://github.com/your-organization/vex-robotics-inventory.git
+git clone https://github.com/yln2k20trishanth/vex-robotics-inventory.git
 cd vex-robotics-inventory
 bun install
 bun run dev
+# or use Makefile shortcuts: make dev / make check / make docker-up
 ```
 
 Visit `http://localhost:3000` to run both the Express API proxy and the Vite frontend.
@@ -61,8 +63,9 @@ Visit `http://localhost:3000` to run both the Express API proxy and the Vite fro
 - Match the club palette (`#09090b`, `#111114`, `#1a1a1f`, `#27272d`) with Team 654 **Crimson Red** (`#c52329`, `red-600`) and **White** (`#f4f4f5`, `zinc-100`) primary accents, using **Amber** (`amber-400`) for checked-out, low-stock, or repair warnings. **Do not use green or emerald.**
 - Never use native browser dialogs (`window.alert`, `window.confirm`, `window.open`); use custom in-app modals or download helpers instead.
 - Keep UI text plain, concise, and student-friendly (avoid sci-fi/corporate jargon or emoji clutter).
-- Test both **Desktop View** and **Phone View** (including bottom-sheet modals, safe-area padding, and `44px` touch targets).
-- Use `src/components/MotionPrimitives.tsx` for spring-animated tabs and spotlight cards, and ensure new animations respect `prefers-reduced-motion` in `src/index.css`.
+- Test both **Desktop View** and **Phone View** (including the slide-up bottom sheet header menu, collapsible filter drawer, `.snap-x-rail` strips, and `44px+` touch targets).
+- Reuse `src/components/CategoryIcon.tsx` for category icons and `src/components/MotionPrimitives.tsx` for spring-animated tabs and spotlight cards, honoring `prefers-reduced-motion` in `src/index.css`.
+- If you edit `APPS_SCRIPT_SOURCE` in `src/services/sheetApi.ts`, keep `docs/apps-script/Code.gs` byte-for-byte synced (enforced automatically by `scripts/verify.ts`).
 - Keep `@media print` output clean in black and white (both inventory sheets and QR bin labels), and route sound effects through `src/services/soundFx.ts` so mute stays respected.
 
 ---

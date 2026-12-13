@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="Club 654 Quick Reference — Shortcuts, ID Shorthands, and Status Tags">
+  <rect x="0" y="0" width="1200" height="260" rx="16" fill="#09090b" stroke="#27272d" stroke-width="1.5" />
+
+  <text x="32" y="34" fill="#f4f4f5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="800" letter-spacing="0.4">
+    PIT CREW QUICK REFERENCE · SHORTCUTS, SHORTHAND IDS &amp; STATUS TAGS
+  </text>
+
+  <!-- Column 1: Keyboard Shortcuts -->
+  <g transform="translate(32, 54)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="368" height="178" rx="11" fill="#111114" stroke="#27272d" />
+    <text x="18" y="28" fill="#c52329" font-size="11.5" font-weight="800" letter-spacing="0.5">KEYBOARD COMMANDS</text>
+
+    <rect x="18" y="42" width="44" height="22" rx="5" fill="#1f1f25" stroke="#3f3f46" />
+    <text x="40" y="57" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">⌘K</text>
+    <text x="74" y="57" fill="#d4d4d8" font-size="12">Command Palette (jump anywhere)</text>
+
+    <rect x="18" y="72" width="44" height="22" rx="5" fill="#1f1f25" stroke="#3f3f46" />
+    <text x="40" y="87" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">1 – 5</text>
+    <text x="74" y="87" fill="#d4d4d8" font-size="12">Switch Overview · Inventory · Teams · Pack · Log</text>
+
+    <rect x="18" y="102" width="44" height="22" rx="5" fill="#1f1f25" stroke="#3f3f46" />
+    <text x="40" y="117" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">C / D</text>
+    <text x="74" y="117" fill="#d4d4d8" font-size="12">Check Out/In Sheet · App Health &amp; Cache</text>
+
+    <rect x="18" y="132" width="44" height="22" rx="5" fill="#1f1f25" stroke="#3f3f46" />
+    <text x="40" y="147" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">← / →</text>
+    <text x="74" y="147" fill="#d4d4d8" font-size="12">Step parts inside Inspector · P to Print</text>
+  </g>
+
+  <!-- Column 2: Smart ID Shorthands -->
+  <g transform="translate(416, 54)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="368" height="178" rx="11" fill="#111114" stroke="#27272d" />
+    <text x="18" y="28" fill="#f4f4f5" font-size="11.5" font-weight="800" letter-spacing="0.5">SMART ID AUTO-NORMALIZATION</text>
+
+    <text x="18" y="57" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="12">sol 1</text>
+    <text x="132" y="57" fill="#c52329" font-size="12" font-weight="700">-&gt;</text>
+    <text x="164" y="57" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="12" font-weight="700">VEXSOL-1</text>
+
+    <text x="18" y="87" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="12">VEX-DIST-004</text>
+    <text x="132" y="87" fill="#c52329" font-size="12" font-weight="700">-&gt;</text>
+    <text x="164" y="87" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="12" font-weight="700">VEXS-DIST-4</text>
+
+    <text x="18" y="117" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="12">brain #2</text>
+    <text x="132" y="117" fill="#c52329" font-size="12" font-weight="700">-&gt;</text>
+    <text x="164" y="117" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="12" font-weight="700">VEXB-2</text>
+
+    <text x="18" y="147" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="12">opt3 / rot-5</text>
+    <text x="132" y="147" fill="#c52329" font-size="12" font-weight="700">-&gt;</text>
+    <text x="164" y="147" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="12" font-weight="700">VEXS-O-3 · VEXS-ROT-5</text>
+  </g>
+
+  <!-- Column 3: Status Tags & Safety Warnings -->
+  <g transform="translate(800, 54)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="368" height="178" rx="11" fill="#111114" stroke="#27272d" />
+    <text x="18" y="28" fill="#fbbf24" font-size="11.5" font-weight="800" letter-spacing="0.5">HARDWARE STATUS &amp; SAFETY TAGS</text>
+
+    <rect x="18" y="42" width="62" height="22" rx="5" fill="#c52329" />
+    <text x="49" y="57" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">HOLD</text>
+    <text x="92" y="57" fill="#d4d4d8" font-size="12">Reserved for tournament pit spares</text>
+
+    <rect x="18" y="72" width="62" height="22" rx="5" fill="#451a03" stroke="#f59e0b" />
+    <text x="49" y="87" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">REPAIR</text>
+    <text x="92" y="87" fill="#d4d4d8" font-size="12">Damaged hardware check warning</text>
+
+    <rect x="18" y="102" width="62" height="22" rx="5" fill="#18181b" stroke="#f59e0b" />
+    <text x="49" y="117" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">7d / 14d</text>
+    <text x="92" y="117" fill="#d4d4d8" font-size="12">Amber at 7d+ · Crimson review 14d+</text>
+
+    <rect x="18" y="132" width="62" height="22" rx="5" fill="#1f1f25" stroke="#3f3f46" />
+    <text x="49" y="147" text-anchor="middle" fill="#f4f4f5" font-size="10.5" font-weight="700">QUEUE</text>
+    <text x="92" y="147" fill="#d4d4d8" font-size="12">Offline actions sync on reconnect</text>
+  </g>
+</svg>

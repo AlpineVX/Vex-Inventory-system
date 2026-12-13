@@ -1,0 +1,29 @@
+name: Manage Stale Issues & PRs
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    name: Flag Inactive Issues & PRs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Stale Items
+        uses: actions/stale@v9
+        with:
+          days-before-stale: 45
+          days-before-close: 14
+          exempt-issue-labels: "pinned,security,roadmap"
+          exempt-pr-labels: "pinned,dependencies,work-in-progress"
+          stale-issue-message: "Closing notice: This issue has been inactive for 45 days. Comment anytime if it is still needed for upcoming builds or tournaments."
+          close-issue-message: "Closing after 14 days of inactivity. Feel free to reopen with updated details."
+          stale-pr-message: "This pull request has had no activity for 45 days. Please rebase or add a quick update if still active."
+          close-pr-message: "Closing stale pull request after 14 days without activity."
+          operations-per-run: 30
