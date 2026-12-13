@@ -22,8 +22,8 @@ Because you have a Mac with Xcode installed, you can load the app onto any club 
 
 ```bash
 # 1. Install packages and sync the web build into the Xcode project
-npm install
-npm run mobile:ios
+bun install   # or: npm install --legacy-peer-deps
+bun run mobile:ios
 
 # 2. (Only if CocoaPods is used on your Mac) install iOS pods
 cd ios/App && pod install && cd ../..
@@ -46,8 +46,8 @@ Every push to `main` (or manual trigger of **Build Android APK & Verify iOS Xcod
 
 ### Build Locally on Mac / Windows / Linux
 ```bash
-npm install
-npm run mobile:android
+bun install   # or: npm install --legacy-peer-deps
+bun run mobile:android
 cd android && ./gradlew assembleDebug
 # APK output: android/app/build/outputs/apk/debug/app-debug.apk
 ```

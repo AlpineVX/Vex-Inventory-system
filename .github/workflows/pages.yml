@@ -19,6 +19,8 @@ jobs:
     name: Build Static PWA Bundle
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pages_enabled: ${{ steps.pages.outcome == 'success' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -28,27 +30,49 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Cache Bun Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
       - name: Setup GitHub Pages
         id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Build Bundle with Pages Base Path
         env:
-          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_BASE_PATH: ${{ steps.pages.outcome == 'success' && format('{0}/', steps.pages.outputs.base_path) || format('/{0}/', github.event.repository.name) }}
         run: |
           bun run build
           cp dist/index.html dist/404.html
 
       - name: Upload Pages Artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+      - name: Note Pages Configuration Status
+        if: steps.pages.outcome != 'success'
+        run: |
+          {
+            echo "### GitHub Pages Not Enabled Yet";
+            echo "Static PWA bundle built cleanly, but GitHub Pages deployment was skipped because Pages is not active for this repository.";
+            echo "- Go to **Settings -> Pages -> Build and deployment -> Source** and select **GitHub Actions** (requires a public repository on GitHub Free).";
+          } >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Publish to GitHub Pages
+    if: needs.build.outputs.pages_enabled == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

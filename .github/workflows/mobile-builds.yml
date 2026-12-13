@@ -10,6 +10,7 @@ on:
       - "ios/**"
       - "capacitor.config.json"
       - "package.json"
+      - ".github/workflows/mobile-builds.yml"
   workflow_dispatch:
 
 permissions:
@@ -36,17 +37,41 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Dependencies & Build Web Assets
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure Android SDK 35 & Licenses
         run: |
-          npm ci || npm install
-          npm run build
-          npx cap sync android
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Dependencies & Sync Android Assets
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bunx cap sync android
 
       - name: Build Android Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload VEX 654 Android APK
         uses: actions/upload-artifact@v4
@@ -71,11 +96,24 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
       - name: Install Dependencies & Sync iOS
         run: |
-          npm ci || npm install
-          npm run build
-          npx cap sync ios
+          bun install --frozen-lockfile
+          bun run build
+          bunx cap sync ios
 
       - name: Install CocoaPods & Compile Xcode Project
         working-directory: ios/App
