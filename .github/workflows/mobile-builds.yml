@@ -55,8 +55,14 @@ jobs:
 
       - name: Ensure Android SDK 35 & Licenses
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || echo "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager")"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "sdkmanager not found at $SDKMANAGER; using preinstalled runner SDK at $SDK_ROOT"
+          fi
 
       - name: Setup Gradle Cache
         uses: gradle/actions/setup-gradle@v4
