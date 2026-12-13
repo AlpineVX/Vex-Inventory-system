@@ -1,0 +1,48 @@
+name: PR Hygiene & Safety Checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-hygiene:
+    name: Validate PR Title, Secrets & Assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Enforce Conventional Commit PR Title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s\n' "$PR_TITLE" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?: .+'; then
+            echo "::error::PR title '$PR_TITLE' must follow Conventional Commits (e.g. 'feat(mobile): enlarge touch targets')."
+            exit 1
+          fi
+          echo "PR title passed: $PR_TITLE"
+
+      - name: Block Accidentally Committed .env or Large Assets
+        run: |
+          if [ -f ".env" ] || [ -f ".env.local" ]; then
+            echo "::error::Never commit .env or .env.local files containing private keys or deployment URLs."
+            exit 1
+          fi
+          LARGE_FILES=$(find . -path './.git' -prune -o -path './node_modules' -prune -o -type f -size +2M -print)
+          if [ -n "$LARGE_FILES" ]; then
+            echo "::error::Files larger than 2MB detected:"
+            echo "$LARGE_FILES"
+            exit 1
+          fi
+
+      - name: Check for Merge Conflict Markers
+        run: |
+          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- 'src/' 'docs/' 'scripts/' '.github/' 'server.ts'; then
+            echo "::error::Unresolved merge conflict markers found."
+            exit 1
+          fi

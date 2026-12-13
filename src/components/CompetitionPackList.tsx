@@ -13,6 +13,7 @@ import { CompetitionPackItem, InventoryItem, VexCategory, classifyVexCategory } 
 import { INITIAL_PACK_LIST } from '../data/mockInventory';
 import { playClick, playSuccess } from '../services/soundFx';
 import { SpotlightCard, AnimatedNumber, AnimatedRingGauge, useSlidingIndicator } from './MotionPrimitives';
+import { CategoryIcon } from './CategoryIcon';
 
 interface CompetitionPackListProps {
   items: InventoryItem[];
@@ -546,6 +547,7 @@ export const CompetitionPackList: React.FC<CompetitionPackListProps> = ({ items,
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
+                        <CategoryIcon category={item.category} itemName={item.name} size="sm" />
                         <span
                           className={`text-sm font-bold ${
                             item.isPacked ? 'text-zinc-500 line-through' : 'text-zinc-100'
@@ -603,7 +605,7 @@ export const CompetitionPackList: React.FC<CompetitionPackListProps> = ({ items,
                       <button
                         onClick={() => updatePackedCount(item.id, -1)}
                         disabled={item.packedCount <= 0}
-                        className="w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center text-xs font-bold text-zinc-300 hover:text-zinc-100 disabled:opacity-30 rounded-lg hover:bg-[#1a1a1f] btn-tactile"
+                        className="w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center text-xs font-bold text-zinc-300 hover:text-zinc-100 disabled:opacity-30 rounded-lg hover:bg-[#1a1a1f] btn-tactile"
                       >
                         -
                       </button>
@@ -613,7 +615,7 @@ export const CompetitionPackList: React.FC<CompetitionPackListProps> = ({ items,
                       <button
                         onClick={() => updatePackedCount(item.id, 1)}
                         disabled={item.packedCount >= item.targetCount}
-                        className="w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center text-xs font-bold text-zinc-300 hover:text-zinc-100 disabled:opacity-30 rounded-lg hover:bg-[#1a1a1f] btn-tactile"
+                        className="w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center text-xs font-bold text-zinc-300 hover:text-zinc-100 disabled:opacity-30 rounded-lg hover:bg-[#1a1a1f] btn-tactile"
                       >
                         +
                       </button>

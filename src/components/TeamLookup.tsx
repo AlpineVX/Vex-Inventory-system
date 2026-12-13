@@ -9,17 +9,10 @@ import {
   Printer,
   Wrench,
 } from 'lucide-react';
-import { InventoryItem, CLUB_TEAMS, classifyVexCategory } from '../types';
+import { InventoryItem, CLUB_TEAMS, classifyVexCategory, getDaysOut } from '../types';
 import { SpotlightCard, AnimatedNumber, SwipeableActionCard, useSlidingIndicator } from './MotionPrimitives';
 import { playClick, playBeep } from '../services/soundFx';
-
-function getDaysOut(dateOut?: string): number | null {
-  if (!dateOut) return null;
-  const ms = new Date(dateOut).getTime();
-  if (isNaN(ms)) return null;
-  const days = Math.floor((Date.now() - ms) / (1000 * 60 * 60 * 24));
-  return days >= 0 ? days : null;
-}
+import { CategoryIcon } from './CategoryIcon';
 
 interface TeamLookupProps {
   items: InventoryItem[];
@@ -190,6 +183,54 @@ export const TeamLookup: React.FC<TeamLookupProps> = ({
             </button>
           </form>
         </div>
+      </div>
+
+      {/* All-Teams Roster Strip */}
+      <div className="snap-x-rail sm:grid sm:grid-cols-3 lg:grid-cols-6 flex items-stretch gap-2 pb-1">
+        {allTeamsInSystem.map((team) => {
+          const teamParts = items.filter((i) => i.status === 'Checked Out' && i.currentUser === team);
+          const isSelected = selectedTeam === team;
+          let maxAge = 0;
+          let repairFlags = 0;
+          teamParts.forEach((p) => {
+            const d = getDaysOut(p.dateOut);
+            if (d !== null && d > maxAge) maxAge = d;
+            if (p.condition === 'Needs Repair') repairFlags += 1;
+          });
+
+          return (
+            <button
+              key={`roster-${team}`}
+              type="button"
+              onClick={() => {
+                playClick();
+                onSelectTeam(team);
+              }}
+              className={`min-w-[132px] sm:min-w-0 p-3 rounded-xl border text-left transition-all shrink-0 btn-tactile ${
+                isSelected
+                  ? 'bg-[#1a1a1f] border-red-500/55 shadow-sm'
+                  : 'bg-[#111114] hover:bg-[#1a1a1f] border-[#27272d]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-bold font-mono text-zinc-100">Team {team}</span>
+                {repairFlags > 0 && (
+                  <span className="text-[9px] font-mono font-bold text-red-400">!{repairFlags}</span>
+                )}
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-1 font-mono">
+                <span className={`text-sm font-bold tabular-nums ${teamParts.length > 0 ? 'text-zinc-100' : 'text-zinc-500'}`}>
+                  {teamParts.length} {teamParts.length === 1 ? 'part' : 'parts'}
+                </span>
+                {maxAge >= 7 && (
+                  <span className={`text-[10px] font-bold ${maxAge >= 14 ? 'text-red-400' : 'text-amber-400'}`}>
+                    {maxAge}d
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Selected Team Detail Body (re-animates smoothly on team switch) */}
@@ -409,32 +450,41 @@ export const TeamLookup: React.FC<TeamLookupProps> = ({
                   >
                     <div
                       style={idx < 10 ? ({ '--row-idx': idx } as React.CSSProperties) : undefined}
-                      className={`p-4 space-y-2.5 bg-[#111114] ${idx < 10 ? 'animate-row-enter' : ''}`}
+                      className={`p-4 space-y-2.5 bg-[#111114] mobile-card-press ${idx < 10 ? 'animate-row-enter' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono text-xs font-bold text-zinc-100 bg-[#1a1a1f] px-2 py-0.5 rounded border border-zinc-700">
-                              {item.itemId}
-                            </span>
-                            <span className="text-[11px] text-zinc-400 font-mono">
-                              · {item.category}
-                            </span>
-                            {needsRepair && (
-                              <span className="text-[10px] font-mono font-bold text-red-400 bg-red-500/15 border border-red-500/35 px-1.5 py-0.5 rounded inline-flex items-center gap-1">
-                                <Wrench className="w-2.5 h-2.5" />
-                                REPAIR
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <CategoryIcon category={item.category} itemName={item.itemName} itemId={item.itemId} size="md" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono text-xs font-bold text-zinc-100 bg-[#1a1a1f] px-2 py-0.5 rounded border border-zinc-700">
+                                {item.itemId}
                               </span>
-                            )}
-                            {daysOut !== null && daysOut >= 14 && (
-                              <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded">
-                                {daysOut}d out
+                              <span className="text-[11px] text-zinc-400 font-mono">
+                                · {item.category}
                               </span>
-                            )}
+                              {needsRepair && (
+                                <span className="text-[10px] font-mono font-bold text-red-400 bg-red-500/15 border border-red-500/35 px-1.5 py-0.5 rounded inline-flex items-center gap-1">
+                                  <Wrench className="w-2.5 h-2.5" />
+                                  REPAIR
+                                </span>
+                              )}
+                              {daysOut !== null && daysOut >= 7 && (
+                                <span
+                                  className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                                    daysOut >= 14
+                                      ? 'text-red-400 bg-red-500/15 border-red-500/30'
+                                      : 'text-amber-400 bg-amber-500/15 border-amber-500/30'
+                                  }`}
+                                >
+                                  {daysOut}d out
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="text-sm font-bold text-zinc-100 mt-1 truncate">
+                              {item.itemName}
+                            </h4>
                           </div>
-                          <h4 className="text-sm font-bold text-zinc-100 mt-1">
-                            {item.itemName}
-                          </h4>
                         </div>
                       </div>
 
@@ -457,7 +507,7 @@ export const TeamLookup: React.FC<TeamLookupProps> = ({
                         {isAdmin ? (
                           <button
                             onClick={() => onReturnItem(item)}
-                            className="w-full min-h-[42px] py-2 px-3 text-xs font-semibold text-zinc-950 bg-zinc-100 hover:bg-white rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                            className="w-full min-h-[44px] py-2 px-3 text-xs font-semibold text-zinc-950 bg-zinc-100 hover:bg-white rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                           >
                             <RotateCcw className="w-4 h-4" />
                             <span>Admin Check In</span>
@@ -465,7 +515,7 @@ export const TeamLookup: React.FC<TeamLookupProps> = ({
                         ) : (
                           <button
                             onClick={() => onOpenCheckout(item, 'Check In', selectedTeam)}
-                            className="w-full min-h-[42px] py-2 px-3 text-xs font-semibold text-zinc-950 bg-zinc-100 hover:bg-white rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                            className="w-full min-h-[44px] py-2 px-3 text-xs font-semibold text-zinc-950 bg-zinc-100 hover:bg-white rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                           >
                             <RotateCcw className="w-4 h-4" />
                             <span>Check In / Return</span>
@@ -507,6 +557,7 @@ export const TeamLookup: React.FC<TeamLookupProps> = ({
                         </td>
                         <td className="py-3 px-4 font-medium text-zinc-100">
                           <div className="flex items-center gap-2">
+                            <CategoryIcon category={item.category} itemName={item.itemName} itemId={item.itemId} size="sm" />
                             <span>{item.itemName}</span>
                             {item.condition === 'Needs Repair' && (
                               <span className="text-[9px] font-mono font-bold text-red-400 bg-red-500/15 border border-red-500/35 px-1.5 py-0.5 rounded inline-flex items-center gap-1">
@@ -522,8 +573,14 @@ export const TeamLookup: React.FC<TeamLookupProps> = ({
                         <td className="py-3 px-4 text-zinc-400 font-mono tabular-nums whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <span>{item.dateOut || '—'}</span>
-                            {daysOut !== null && daysOut >= 14 && (
-                              <span className="text-[10px] font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded">
+                            {daysOut !== null && daysOut >= 7 && (
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                                  daysOut >= 14
+                                    ? 'text-red-400 bg-red-500/15 border-red-500/30'
+                                    : 'text-amber-400 bg-amber-500/15 border-amber-500/30'
+                                }`}
+                              >
                                 {daysOut}d
                               </span>
                             )}

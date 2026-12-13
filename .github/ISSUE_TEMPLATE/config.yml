@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Support & Troubleshooting
+    url: https://github.com/yln2k20trishanth/vex-robotics-inventory/blob/main/SUPPORT.md
+    about: Check sync fixes, Competition Holds, Admin unlock steps, and in-app status shortcuts.
+  - name: Google Sheets Setup Guide
+    url: https://github.com/yln2k20trishanth/vex-robotics-inventory/blob/main/docs/GOOGLE_SHEETS_SETUP.md
+    about: Step-by-step Apps Script /exec deployment instructions without overwriting formulas.
+  - name: Competition Pit Runbook
+    url: https://github.com/yln2k20trishanth/vex-robotics-inventory/blob/main/docs/COMPETITION_RUNBOOK.md
+    about: Pre-event checklist, offline pit workflow, and post-tournament reconciliation guide.

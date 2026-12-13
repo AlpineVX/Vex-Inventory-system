@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   Wrench,
+  Lock,
 } from 'lucide-react';
 import {
   InventoryItem,
@@ -22,6 +23,7 @@ import {
 import { playClick, playSuccess } from '../services/soundFx';
 import { getVexHardwareSpec } from '../data/vexSpecs';
 import { useSlidingIndicator } from './MotionPrimitives';
+import { CategoryIcon } from './CategoryIcon';
 
 interface CheckInOutModalProps {
   isOpen: boolean;
@@ -86,6 +88,29 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
   onSubmit,
   onBatchSubmit,
 }) => {
+  const initialResolvedCat: VexCategory = preselectedItem
+    ? (() => {
+        const safeCat = classifyVexCategory(preselectedItem.category, preselectedItem.itemName, preselectedItem.itemId);
+        return safeCat === 'Sensors' ? 'Distance' : safeCat;
+      })()
+    : 'Solenoids';
+
+  const initialPartNum = preselectedItem
+    ? (() => {
+        const prefix = CATEGORY_PREFIX_MAP[initialResolvedCat] || 'VEX';
+        let numPart = preselectedItem.itemId;
+        if (numPart.toUpperCase().startsWith(`${prefix.toUpperCase()}-`)) {
+          numPart = numPart.slice(prefix.length + 1);
+        } else if (numPart.toUpperCase().startsWith(prefix.toUpperCase())) {
+          numPart = numPart.slice(prefix.length);
+        } else {
+          const match = preselectedItem.itemId.match(/\d+$/);
+          if (match) numPart = match[0];
+        }
+        return numPart;
+      })()
+    : '1';
+
   const [action, setAction] = useState<'Check Out' | 'Check In'>(defaultAction);
 
   // Selection mode: 'assemble' (click Type + Part #) or 'search' (browse/search catalog)
@@ -94,11 +119,11 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
     useSlidingIndicator<'assemble' | 'search'>(selectionMode, [isOpen]);
 
   // Assembly state: Type (category) + Part Number
-  const [assembledType, setAssembledType] = useState<VexCategory>('Solenoids');
-  const [assembledPartNum, setAssembledPartNum] = useState<string>('001');
+  const [assembledType, setAssembledType] = useState<VexCategory>(initialResolvedCat);
+  const [assembledPartNum, setAssembledPartNum] = useState<string>(initialPartNum);
 
   // Direct item ID state (either assembled or selected)
-  const [selectedItemId, setSelectedItemId] = useState<string>('');
+  const [selectedItemId, setSelectedItemId] = useState<string>(preselectedItem?.itemId || '');
   const [itemSearch, setItemSearch] = useState<string>('');
 
   // Team state
@@ -106,8 +131,9 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
   const [customTeam, setCustomTeam] = useState<string>('');
   const [isCustomTeam, setIsCustomTeam] = useState<boolean>(false);
 
-  // Notes, Health & Email
+  // Notes, Health, Return Target & Email
   const [notes, setNotes] = useState<string>('');
+  const [returnTarget, setReturnTarget] = useState<string>('');
   const [email, setEmail] = useState<string>(defaultEmail);
   const [flagNeedsRepair, setFlagNeedsRepair] = useState<boolean>(false);
 
@@ -260,6 +286,7 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
           ? 'Returned in good working order'
           : ''
       );
+      setReturnTarget('');
       setEmail(defaultEmail || '');
       setFlagNeedsRepair(false);
       setQueuedItems([]);
@@ -365,10 +392,15 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
       return;
     }
 
-    const effectiveNotes =
-      flagNeedsRepair && action === 'Check In' && !/repair|broken|damage|issue/i.test(notes)
-        ? `${notes.trim() ? `${notes.trim()} · ` : ''}Needs repair check`
-        : notes.trim();
+    const noteParts: string[] = [];
+    if (notes.trim()) noteParts.push(notes.trim());
+    if (action === 'Check Out' && returnTarget) {
+      noteParts.push(`[Until: ${returnTarget}]`);
+    }
+    if (flagNeedsRepair && action === 'Check In' && !/repair|broken|damage|issue/i.test(notes)) {
+      noteParts.push('Needs repair check');
+    }
+    const effectiveNotes = noteParts.join(' · ');
 
     setIsSubmitting(true);
     try {
@@ -719,7 +751,7 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
                       if (selectedItemId) setSelectedItemId('');
                     }}
                     placeholder="Search by ID (e.g. SOL-001) or component name..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-red-500 crimson-focus-glow"
+                    className="w-full min-h-[42px] sm:min-h-0 pl-8 pr-3 py-2 sm:py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-red-500 crimson-focus-glow"
                   />
                 </div>
 
@@ -756,7 +788,7 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
                             setCustomTeam(isClub ? '' : item.currentUser);
                           }
                         }}
-                        className={`w-full text-left px-3 py-2 text-xs hover:bg-zinc-800/50 flex items-center justify-between transition-colors ${
+                        className={`w-full text-left px-3 py-2.5 sm:py-2 text-xs hover:bg-zinc-800/50 flex items-center justify-between transition-colors ${
                           selectedItemId === item.itemId ? 'bg-zinc-800/60' : ''
                         }`}
                       >
@@ -797,9 +829,12 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
               <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col gap-2.5 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center font-mono text-sm font-bold text-zinc-300 shrink-0">
-                      #
-                    </div>
+                    <CategoryIcon
+                      category={currentMatchedItem?.category || assembledType}
+                      itemName={currentMatchedItem?.itemName}
+                      itemId={effectiveItemId}
+                      size="md"
+                    />
                     <div className="min-w-0">
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                         Selected Part ID
@@ -864,6 +899,16 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Competition Hold Alert Banner */}
+                {currentMatchedItem?.reserved && action === 'Check Out' && (
+                  <div className="pt-2 border-t border-zinc-800/80 flex items-center gap-2 text-[11px] bg-red-500/10 border border-red-500/35 rounded-lg px-2.5 py-1.5 text-red-300 font-medium">
+                    <Lock className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                    <span>
+                      <strong>Competition Hold:</strong> Reserved by an admin for tournament spares. Check with a captain before borrowing.
+                    </span>
+                  </div>
+                )}
 
                 {/* Needs Repair Health Warning */}
                 {currentMatchedItem?.condition === 'Needs Repair' && (
@@ -1020,12 +1065,12 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
                 value={customTeam}
                 onChange={(e) => setCustomTeam(e.target.value)}
                 placeholder="Enter custom team or builder identifier (e.g. 654M or Mentor)"
-                className="mt-2 w-full px-3 py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-400 font-mono"
+                className="mt-2 w-full min-h-[42px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-400 font-mono"
               />
             )}
           </div>
 
-          {/* 3. Notes */}
+          {/* 3. Notes & Return Target */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-semibold text-zinc-200">
@@ -1041,7 +1086,7 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
               className="w-full px-3 py-2 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-400 resize-none font-sans"
             />
             {/* Quick Chips */}
-            <div className="flex flex-wrap gap-1 mt-1.5">
+            <div className="flex flex-wrap gap-1.5 mt-1.5">
               {QUICK_NOTES.slice(0, 4).map((quick) => (
                 <button
                   key={quick}
@@ -1050,12 +1095,39 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
                     playClick();
                     setNotes(quick);
                   }}
-                  className="text-[10px] text-zinc-400 hover:text-zinc-200 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800/80 transition-colors btn-tactile"
+                  className="text-[11px] sm:text-[10px] min-h-[32px] sm:min-h-0 text-zinc-400 hover:text-zinc-200 bg-zinc-950 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg sm:rounded border border-zinc-800/80 transition-colors btn-tactile"
                 >
                   + {quick}
                 </button>
               ))}
             </div>
+            {action === 'Check Out' && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[11px] text-zinc-400 font-mono">Needed until:</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {['End of Practice', 'This Week', 'Competition'].map((preset) => {
+                    const active = returnTarget === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          playClick();
+                          setReturnTarget(active ? '' : preset);
+                        }}
+                        className={`text-[11px] font-mono px-2.5 py-1 sm:py-0.5 rounded-lg border transition-colors btn-tactile ${
+                          active
+                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/45 font-semibold'
+                            : 'bg-zinc-950 text-zinc-400 hover:text-zinc-200 border-zinc-800'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {action === 'Check In' && (
               <label className="mt-2.5 flex items-center gap-2 p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 cursor-pointer text-xs text-zinc-300 select-none">
                 <input
@@ -1104,7 +1176,7 @@ export const CheckInOutModal: React.FC<CheckInOutModalProps> = ({
                     ? 'Optional in Admin mode — or enter borrower email'
                     : 'e.g. s123456@ltisdschools.net or student@school.org'
                 }
-                className="w-full px-3 pr-14 py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-400 font-mono"
+                className="w-full min-h-[42px] sm:min-h-0 px-3 pr-14 py-2 sm:py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-400 font-mono"
               />
               {email && (
                 <button

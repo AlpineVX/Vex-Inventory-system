@@ -1,0 +1,51 @@
+name: Tournament Pit Feedback
+description: Debrief pit inventory speed, QR labels, mobile checkout ergonomics, or pack list accuracy after an event
+title: "[Tournament]: "
+labels: ["enhancement", "mobile"]
+body:
+  - type: input
+    id: event-name
+    attributes:
+      label: Event / Tournament Name
+      placeholder: Lake Travis Qualifier — Dec 2026
+    validations:
+      required: true
+
+  - type: dropdown
+    id: team
+    attributes:
+      label: Reporting Team
+      options:
+        - Club Leadership / Coach
+        - 654K
+        - 654J
+        - 654A
+        - 654B
+        - 654G
+        - 654T
+        - 654V
+        - 654Y
+        - 654X
+        - 654Z
+        - 654W
+        - RECF
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: workflow-checks
+    attributes:
+      label: Pit Workflow Checks
+      options:
+        - label: Offline queue worked reliably without venue Wi-Fi
+        - label: Competition Hold & Needs Repair flags prevented bad swaps
+        - label: Mobile checkout / return buttons were easy to tap one-handed
+        - label: Pack List matched everything our pit crew needed
+
+  - type: textarea
+    id: improvements
+    attributes:
+      label: What should we speed up before the next tournament?
+      description: Share anything that slowed down drivers, pit crew, or coaches between matches.
+    validations:
+      required: true

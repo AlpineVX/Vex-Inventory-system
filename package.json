@@ -2,7 +2,7 @@
   "name": "vex-inventory-system",
   "description": "VEX Robotics inventory control application with optional Google Sheets synchronization.",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

@@ -2,6 +2,18 @@
 
 All notable updates to **VEX Robotics Team 654 — Parts Inventory** are listed here.
 
+## [1.4.0] - 2026-12-13
+
+### Added
+- **Competition Hold Workflow (`reserved`)**: Admins can lock critical pit parts for tournament use with crimson **`HOLD`** tags, filter by held parts, persist locks in JSON backups, and surface a warning banner inside Check Out (`CheckInOutModal`).
+- **Your Pit Session & Sync Freshness (`CommandCenter`)**: Live relative sync freshness badge (`Synced just now`, `Synced Xm ago`) with 1-click re-sync, plus a personal **Your Pit Session** quick-return bar for the active student email.
+- **3-Bay Visual Cabinet Selector & Category Icons (`CategoryIcon`)**: Color-coded hardware category icons and 3 visual cabinet bay cards (`Cabinet 1`, `Pneumatics`, `Sensor Cabinet`) with capacity meters.
+- **All-Teams Roster Overview & Return Presets**: Scrollable roster overview strip in **Team Parts** highlighting each team's held count, checkout age, and repair alerts, plus optional **Needed until** return presets (`End of Practice`, `This Week`, `Competition`) inside Check Out.
+- **Mobile UI Ergonomics Boost**: Thumb-friendly slide-up bottom sheet menu in `MobileTopHeader`, compact sticky search bar with collapsible filter drawer in `MobileInventoryList`, horizontal snap-scrolling category and team rails (`.snap-x-rail`), color-coded checkout age pills (`7d+` / `14d+`), `44px+` touch targets, and tactile card press feedback.
+- **GitHub Repository Upgrades**: Custom SVG hero banner (`docs/assets/hero-banner.svg`), Dev Container / Codespaces support, `SUPPORT.md`, `CODEOWNERS`, tournament pit runbook (`docs/COMPETITION_RUNBOOK.md`), tournament feedback issue template, and automated CI bundle-size summaries.
+
+---
+
 ## [1.3.0] - 2026-11-27
 
 ### Added

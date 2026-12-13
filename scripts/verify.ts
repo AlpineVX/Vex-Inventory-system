@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { normalizeItemId, classifyVexCategory, CLUB_TEAMS } from '../src/types';
+import { normalizeItemId, classifyVexCategory, CLUB_TEAMS, getDaysOut, formatSyncAgo } from '../src/types';
 import { generateDefaultInventory, INITIAL_LOGS } from '../src/data/mockInventory';
-import { saveStoredApiUrl, getStoredApiUrl, DEFAULT_GAS_URL } from '../src/services/sheetApi';
+import { saveStoredApiUrl, getStoredApiUrl, DEFAULT_GAS_URL, APPS_SCRIPT_SOURCE } from '../src/services/sheetApi';
+import { CategoryIcon } from '../src/components/CategoryIcon';
 import { CommandCenter } from '../src/components/CommandCenter';
 import { InventoryBrowser } from '../src/components/InventoryBrowser';
 import { MobileInventoryList } from '../src/components/MobileInventoryList';
@@ -46,6 +47,11 @@ function testPartIdNormalization(): void {
   assert(classifyVexCategory(undefined, undefined, 'VEXS-DIST-4') === 'Distance', 'VEXS-DIST-4 category');
   assert(classifyVexCategory(undefined, undefined, 'VEXB-2') === 'Brain', 'VEXB-2 category');
   assert(CLUB_TEAMS.includes('654V') && CLUB_TEAMS.includes('RECF'), 'Club teams include 654V and RECF');
+  assert(getDaysOut('') === null, 'getDaysOut handles empty string');
+  const elapsedDays = getDaysOut(new Date(Date.now() - 3 * 86400000).toISOString());
+  assert(elapsedDays !== null && elapsedDays >= 2, 'getDaysOut counts elapsed days');
+  assert(formatSyncAgo(null) === 'Not synced yet', 'formatSyncAgo handles null');
+  assert(formatSyncAgo(new Date()) === 'Synced just now', 'formatSyncAgo formats current sync');
 }
 
 function testStorageAndDisconnectPersistence(): void {
@@ -73,8 +79,10 @@ function testStorageAndDisconnectPersistence(): void {
 }
 
 function testSsrViews(): void {
-  const items = generateDefaultInventory();
-  assert(items.length === 179, `Expected 179 starter parts, got ${items.length}`);
+  const baseItems = generateDefaultInventory();
+  assert(baseItems.length === 179, `Expected 179 starter parts, got ${baseItems.length}`);
+  const items = baseItems.map((it, idx) => (idx === 0 ? { ...it, reserved: true } : it));
+  const reservedItem = items[0];
 
   const logs = INITIAL_LOGS;
   const noop = () => {};
@@ -145,6 +153,10 @@ function testSsrViews(): void {
       ),
     ],
     [
+      'CategoryIcon',
+      renderToString(React.createElement(CategoryIcon, { category: 'Brain', size: 'md' })),
+    ],
+    [
       'CommandCenter',
       renderToString(
         React.createElement(CommandCenter, {
@@ -156,6 +168,10 @@ function testSsrViews(): void {
           onOpenCheckout: noop,
           onOpenLabelPrinter: noop,
           isMobileMode: false,
+          syncStatus,
+          onSyncNow: noop,
+          lastBorrowerEmail: 'student@ltisdschools.org',
+          onClearBorrowerEmail: noop,
         })
       ),
     ],
@@ -170,6 +186,7 @@ function testSsrViews(): void {
           onOpenCheckout: noop,
           onOpenLabelPrinter: noop,
           isMobileMode: false,
+          onToggleReserved: noop,
         })
       ),
     ],
@@ -184,6 +201,7 @@ function testSsrViews(): void {
           onOpenCheckout: noop,
           isAdmin: false,
           onOpenAdminUnlock: noop,
+          onToggleReserved: noop,
         })
       ),
     ],
@@ -234,6 +252,8 @@ function testSsrViews(): void {
           isOpen: true,
           onClose: noop,
           items,
+          preselectedItem: reservedItem,
+          defaultAction: 'Check Out',
           onSubmit: async () => {},
         })
       ),
@@ -414,6 +434,17 @@ function testSsrViews(): void {
     assert(html.length > 0, `${label} rendered empty output`);
   }
 
+  const checkoutModalHtml = renders.find(([label]) => label === 'CheckInOutModal')?.[1] || '';
+  assert(
+    checkoutModalHtml.includes('Competition Hold'),
+    'CheckInOutModal warns when checking out a Competition Hold item'
+  );
+  const commandCenterHtml = renders.find(([label]) => label === 'CommandCenter')?.[1] || '';
+  assert(
+    commandCenterHtml.includes('Your Pit Session'),
+    'CommandCenter renders Your Pit Session when lastBorrowerEmail is active'
+  );
+
   // Ensure BackToTopButton stays clean on initial mount (hidden below scroll threshold)
   const backToTopHtml = renderToString(React.createElement(BackToTopButton, { isMobile: false }));
   assert(typeof backToTopHtml === 'string', 'BackToTopButton rendered cleanly');
@@ -437,6 +468,31 @@ function testRepositoryGuardrails(): void {
     'public/pwa-512x512.png',
     'public/pwa-maskable-512x512.png',
     'public/apple-touch-icon.png',
+    'README.md',
+    'CHANGELOG.md',
+    'CONTRIBUTING.md',
+    'CODE_OF_CONDUCT.md',
+    'SECURITY.md',
+    'SUPPORT.md',
+    'LICENSE',
+    'docs/ARCHITECTURE.md',
+    'docs/COMPETITION_RUNBOOK.md',
+    'docs/GOOGLE_SHEETS_SETUP.md',
+    'docs/apps-script/Code.gs',
+    'docs/assets/hero-banner.svg',
+    'docs/assets/ui-showcase.svg',
+    'docs/assets/sync-architecture.svg',
+    'Dockerfile',
+    '.dockerignore',
+    '.devcontainer/devcontainer.json',
+    '.vscode/extensions.json',
+    '.github/CODEOWNERS',
+    '.github/ISSUE_TEMPLATE/tournament_feedback.yml',
+    '.github/workflows/ci.yml',
+    '.github/workflows/codeql.yml',
+    '.github/workflows/pr-labeler.yml',
+    '.github/workflows/pr-quality.yml',
+    '.github/workflows/release.yml',
   ];
 
   for (const rel of requiredFiles) {
@@ -444,10 +500,66 @@ function testRepositoryGuardrails(): void {
   }
 
   // Validate key JSON configs parse cleanly
-  for (const jsonFile of ['package.json', 'tsconfig.json', 'metadata.json']) {
+  for (const jsonFile of [
+    'package.json',
+    'tsconfig.json',
+    'metadata.json',
+    '.devcontainer/devcontainer.json',
+    '.vscode/extensions.json',
+  ]) {
     const raw = fs.readFileSync(path.join(root, jsonFile), 'utf8');
     const parsed = JSON.parse(raw);
     assert(parsed && typeof parsed === 'object', `Invalid JSON object in ${jsonFile}`);
+  }
+
+  // Verify package.json version matches latest release in CHANGELOG.md
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { version?: string };
+  const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+  assert(
+    typeof pkg.version === 'string' && changelog.includes(`## [${pkg.version}]`),
+    `package.json version (${pkg.version}) must match a release heading in CHANGELOG.md`
+  );
+
+  // Verify all local markdown & HTML href/src file references in README.md exist on disk
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const localRefRegex = /(?:\]\(|(?:href|src)=")([^"()\s]+)(?:"|\))/g;
+  let refMatch: RegExpExecArray | null;
+  while ((refMatch = localRefRegex.exec(readme)) !== null) {
+    const target = refMatch[1].split('#')[0];
+    if (!target || target.startsWith('http://') || target.startsWith('https://') || target.startsWith('mailto:')) {
+      continue;
+    }
+    assert(fs.existsSync(path.join(root, target)), `Broken local README link/image reference: ${target}`);
+  }
+
+  // Verify docs/apps-script/Code.gs stays byte-for-byte synced with APPS_SCRIPT_SOURCE
+  const codeGsOnDisk = fs.readFileSync(path.join(root, 'docs/apps-script/Code.gs'), 'utf8');
+  assert(
+    codeGsOnDisk === APPS_SCRIPT_SOURCE.trimStart(),
+    'docs/apps-script/Code.gs drifted from APPS_SCRIPT_SOURCE in src/services/sheetApi.ts'
+  );
+
+  // Verify SVG assets under docs/assets contain no embedded script or javascript: links
+  for (const svgName of ['hero-banner.svg', 'ui-showcase.svg', 'sync-architecture.svg']) {
+    const svgRaw = fs.readFileSync(path.join(root, 'docs/assets', svgName), 'utf8');
+    assert(!/<script\b/i.test(svgRaw) && !/javascript:/i.test(svgRaw), `Unsafe content in SVG asset: ${svgName}`);
+  }
+
+  // Verify starter catalog invariants across all 179 parts
+  const catalog = generateDefaultInventory();
+  const seenIds = new Set<string>();
+  const validCabinets = new Set(['Cabinet 1', 'Pneumatics Cabinet', 'Sensor Cabinet']);
+  for (const item of catalog) {
+    assert(item.itemId && !seenIds.has(item.itemId.toUpperCase()), `Duplicate or empty catalog ID: ${item.itemId}`);
+    seenIds.add(item.itemId.toUpperCase());
+    assert(Boolean(item.itemName && item.itemName.trim()), `Missing itemName for ${item.itemId}`);
+    assert(
+      item.location && validCabinets.has(item.location),
+      `Invalid default cabinet location '${item.location}' for ${item.itemId}`
+    );
+    if (item.status === 'Checked Out') {
+      assert(Boolean(item.currentUser), `Checked Out starter part missing currentUser: ${item.itemId}`);
+    }
   }
 
   // Validate Express proxy SSRF protections remain intact

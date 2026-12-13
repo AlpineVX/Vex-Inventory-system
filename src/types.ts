@@ -230,6 +230,26 @@ export interface InventoryItem {
   timesCheckedOut: number;
   location?: string;
   condition?: ItemCondition;
+  reserved?: boolean;
+}
+
+export function getDaysOut(dateOut?: string): number | null {
+  if (!dateOut) return null;
+  const ms = new Date(dateOut).getTime();
+  if (isNaN(ms)) return null;
+  const days = Math.floor((Date.now() - ms) / (1000 * 60 * 60 * 24));
+  return days >= 0 ? days : null;
+}
+
+export function formatSyncAgo(lastSynced: Date | null): string {
+  if (!lastSynced) return 'Not synced yet';
+  const diffSec = Math.max(0, Math.floor((Date.now() - lastSynced.getTime()) / 1000));
+  if (diffSec < 60) return 'Synced just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `Synced ${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `Synced ${hrs}h ago`;
+  return `Synced ${Math.floor(hrs / 24)}d ago`;
 }
 
 export interface OfflineQueueAction {

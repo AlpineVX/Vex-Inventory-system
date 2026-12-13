@@ -1,0 +1,16 @@
+# Code Owners — VEX Robotics Team 654 Parts Inventory
+# Update handles below when adding student programming leads or club mentors.
+
+# GitHub workflows, dependency bots, and build checks
+/.github/                      @yln2k20trishanth
+/.devcontainer/                @yln2k20trishanth
+
+# Express proxy & SSRF security boundaries
+/server.ts                     @yln2k20trishanth
+/scripts/verify.ts             @yln2k20trishanth
+/vite.config.ts                @yln2k20trishanth
+
+# Google Sheets sync client & operational docs
+/src/services/sheetApi.ts      @yln2k20trishanth
+/docs/                         @yln2k20trishanth
+/SECURITY.md                   @yln2k20trishanth

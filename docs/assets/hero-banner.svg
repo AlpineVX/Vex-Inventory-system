@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="VEX Robotics Team 654 Parts Inventory System">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="65%" stop-color="#111114" />
+      <stop offset="100%" stop-color="#181214" />
+    </linearGradient>
+    <linearGradient id="crimsonBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c52329" />
+      <stop offset="100%" stop-color="#ef4444" />
+    </linearGradient>
+    <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#27272d" stroke-width="0.75" opacity="0.55" />
+    </pattern>
+  </defs>
+
+  <!-- Outer card frame -->
+  <rect x="0" y="0" width="1200" height="320" rx="18" fill="url(#bgGrad)" />
+  <rect x="0" y="0" width="1200" height="320" rx="18" fill="url(#gridPattern)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="17.5" fill="none" stroke="#27272d" stroke-width="1.5" />
+
+  <!-- Top crimson accent rail -->
+  <rect x="48" y="36" width="84" height="4" rx="2" fill="url(#crimsonBar)" />
+
+  <!-- Club Badge -->
+  <g transform="translate(48, 58)">
+    <rect x="0" y="0" width="64" height="64" rx="14" fill="#18181b" stroke="#c52329" stroke-width="2" />
+    <path d="M18 22 L32 14 L46 22 L46 42 L32 50 L18 42 Z" fill="none" stroke="#f4f4f5" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M25 32 L32 25 L39 32 L32 39 Z" fill="#c52329" />
+  </g>
+
+  <!-- Main Title & Subtitle -->
+  <text x="132" y="84" fill="#f4f4f5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.6">
+    VEX Robotics Team 654
+  </text>
+  <text x="132" y="114" fill="#a1a1aa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="500">
+    Pit &amp; Shop Inventory Control · Lake Travis Cavalier Robotics
+  </text>
+
+  <!-- Feature Pills (Clean Obsidian/Crimson Badges) -->
+  <g transform="translate(48, 146)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">
+    <rect x="0" y="0" width="144" height="30" rx="6" fill="#c52329" />
+    <text x="72" y="19.5" text-anchor="middle" fill="#ffffff">179+ Tracked Parts</text>
+
+    <rect x="156" y="0" width="160" height="30" rx="6" fill="#18181b" stroke="#27272d" />
+    <text x="236" y="19.5" text-anchor="middle" fill="#e4e4e7">Google Sheets Sync</text>
+
+    <rect x="328" y="0" width="150" height="30" rx="6" fill="#18181b" stroke="#27272d" />
+    <text x="403" y="19.5" text-anchor="middle" fill="#e4e4e7">Offline PWA Ready</text>
+
+    <rect x="490" y="0" width="152" height="30" rx="6" fill="#18181b" stroke="#27272d" />
+    <text x="566" y="19.5" text-anchor="middle" fill="#e4e4e7">Printable QR Labels</text>
+  </g>
+
+  <!-- 3-Bay Storage Locator Cards -->
+  <g transform="translate(48, 198)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Bay 1 -->
+    <rect x="0" y="0" width="352" height="86" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="0" y="0" width="4" height="86" rx="2" fill="#c52329" />
+    <text x="18" y="25" fill="#f4f4f5" font-size="13.5" font-weight="700">CABINET 1 · CORE COMPUTE</text>
+    <text x="18" y="47" fill="#a1a1aa" font-size="12">V5 Robot Brains (VEXB-*) · V5 Radios (VEXR-*)</text>
+    <rect x="18" y="61" width="314" height="7" rx="3.5" fill="#1f1f25" />
+    <rect x="18" y="61" width="236" height="7" rx="3.5" fill="#c52329" />
+
+    <!-- Bay 2 -->
+    <rect x="376" y="0" width="352" height="86" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="376" y="0" width="4" height="86" rx="2" fill="#f4f4f5" />
+    <text x="394" y="25" fill="#f4f4f5" font-size="13.5" font-weight="700">PNEUMATICS CABINET</text>
+    <text x="394" y="47" fill="#a1a1aa" font-size="12">Double-Acting Solenoids (VEXSOL-*) · 100 PSI</text>
+    <rect x="394" y="61" width="314" height="7" rx="3.5" fill="#1f1f25" />
+    <rect x="394" y="61" width="212" height="7" rx="3.5" fill="#f4f4f5" />
+
+    <!-- Bay 3 -->
+    <rect x="752" y="0" width="352" height="86" rx="10" fill="#111114" stroke="#27272d" />
+    <rect x="752" y="0" width="4" height="86" rx="2" fill="#f59e0b" />
+    <text x="770" y="25" fill="#f4f4f5" font-size="13.5" font-weight="700">SENSOR CABINET · SMART PORTS</text>
+    <text x="770" y="47" fill="#a1a1aa" font-size="12">Optical · Distance · Inertial (IMU) · Rotational</text>
+    <rect x="770" y="61" width="314" height="7" rx="3.5" fill="#1f1f25" />
+    <rect x="770" y="61" width="260" height="7" rx="3.5" fill="#f59e0b" />
+  </g>
+
+  <!-- Right-side subtle club roster label -->
+  <g transform="translate(870, 56)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5">
+    <rect x="0" y="0" width="282" height="86" rx="10" fill="#111114" stroke="#27272d" />
+    <text x="16" y="25" fill="#c52329" font-weight="700">CLUB 654 ACTIVE ROSTER</text>
+    <text x="16" y="47" fill="#d4d4d8">654K · 654J · 654A · 654B · 654G · 654T</text>
+    <text x="16" y="67" fill="#a1a1aa">654V · 654Y · 654X · 654Z · 654W · RECF</text>
+  </g>
+</svg>

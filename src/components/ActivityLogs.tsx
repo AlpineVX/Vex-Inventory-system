@@ -11,6 +11,7 @@ import {
 import { AuditLog } from '../types';
 import { useSlidingIndicator } from './MotionPrimitives';
 import { playClick } from '../services/soundFx';
+import { CategoryIcon } from './CategoryIcon';
 
 interface ActivityLogsProps {
   logs: AuditLog[];
@@ -344,9 +345,12 @@ export const ActivityLogs: React.FC<ActivityLogsProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-zinc-100 truncate">
-                      {log.itemName || log.category || 'VEX Part'}
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CategoryIcon category={log.category} itemName={log.itemName} itemId={log.itemId} size="sm" />
+                      <span className="font-semibold text-zinc-100 truncate">
+                        {log.itemName || log.category || 'VEX Part'}
+                      </span>
+                    </div>
                     {log.team && (
                       <span className="font-mono text-[11px] font-bold text-amber-400 shrink-0">
                         Team {log.team}
@@ -488,7 +492,10 @@ export const ActivityLogs: React.FC<ActivityLogsProps> = ({
 
                         {/* Component Name */}
                         <td className="py-2.5 px-4 text-zinc-100 font-medium">
-                          {log.itemName || log.category || 'VEX Part'}
+                          <div className="flex items-center gap-2">
+                            <CategoryIcon category={log.category} itemName={log.itemName} itemId={log.itemId} size="sm" />
+                            <span>{log.itemName || log.category || 'VEX Part'}</span>
+                          </div>
                         </td>
 
                         {/* Team */}

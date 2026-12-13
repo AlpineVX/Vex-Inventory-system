@@ -25,6 +25,7 @@ import {
   Plus,
   Pencil,
   Trash2,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   InventoryItem,
@@ -35,12 +36,14 @@ import {
   CATEGORY_PREFIX_MAP,
   classifyVexCategory,
   getCategoryDefaultLocation,
+  getDaysOut,
   normalizeItemId,
 } from '../types';
 import { MobileInventoryList } from './MobileInventoryList';
 import { playClick, playBeep, playSuccess } from '../services/soundFx';
 import { getVexHardwareSpec } from '../data/vexSpecs';
 import { SpotlightCard, useSlidingIndicator } from './MotionPrimitives';
+import { CategoryIcon } from './CategoryIcon';
 
 interface InventoryBrowserProps {
   items: InventoryItem[];
@@ -51,6 +54,7 @@ interface InventoryBrowserProps {
   onBatchAction?: (items: InventoryItem[], action: 'Check Out' | 'Check In', targetTeam?: string) => void;
   onBatchSetCondition?: (items: InventoryItem[], condition: 'Good' | 'Needs Repair') => void;
   onToggleCondition?: (item: InventoryItem) => void;
+  onToggleReserved?: (item: InventoryItem) => void;
   onAddParts?: (items: InventoryItem[]) => void;
   onUpdateItemDetails?: (itemId: string, updates: { itemName: string; location: string; notes: string }) => void;
   onDeleteItem?: (itemId: string) => void;
@@ -81,6 +85,7 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
   onBatchAction,
   onBatchSetCondition,
   onToggleCondition,
+  onToggleReserved,
   onAddParts,
   onUpdateItemDetails,
   onDeleteItem,
@@ -425,6 +430,7 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
         onSelectCategory={onSelectCategory}
         onOpenCheckout={onOpenCheckout}
         onToggleCondition={onToggleCondition}
+        onToggleReserved={onToggleReserved}
         onOpenLabelPrinter={onOpenLabelPrinter}
         isAdmin={isAdmin}
         onOpenAdminUnlock={onOpenAdminUnlock || (() => {})}
@@ -968,16 +974,26 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
 
                         {/* Item Name */}
                         <td className="py-2.5 px-3">
-                          <div className="font-medium text-zinc-100 group-hover:text-amber-400 line-clamp-1 transition-colors">
-                            {cleanItemName}
-                          </div>
-                          <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono mt-0.5">
-                            <span className="text-zinc-400 truncate max-w-[180px]" title={spec.interfaceProtocol}>
-                              {spec.interfaceProtocol}
-                            </span>
-                            {item.timesCheckedOut > 0 && (
-                              <span className="text-zinc-500">· {item.timesCheckedOut}x out</span>
-                            )}
+                          <div className="flex items-center gap-2.5">
+                            <CategoryIcon
+                              category={item.category}
+                              itemName={cleanItemName}
+                              itemId={item.itemId}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-medium text-zinc-100 group-hover:text-amber-400 line-clamp-1 transition-colors">
+                                {cleanItemName}
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono mt-0.5">
+                                <span className="text-zinc-400 truncate max-w-[170px]" title={spec.interfaceProtocol}>
+                                  {spec.interfaceProtocol}
+                                </span>
+                                {item.timesCheckedOut > 0 && (
+                                  <span className="text-zinc-500">· {item.timesCheckedOut}x out</span>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </td>
 
@@ -996,6 +1012,12 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
                             ) : (
                               <span className="inline-block px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded">
                                 CHECKED OUT
+                              </span>
+                            )}
+                            {item.reserved && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase bg-red-500/15 text-red-300 border border-red-500/35 rounded">
+                                <Lock className="w-2.5 h-2.5" />
+                                HOLD
                               </span>
                             )}
                             {item.condition === 'Needs Repair' && (
@@ -1020,7 +1042,28 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
 
                         {/* Date Out */}
                         <td className="py-2.5 px-3 text-zinc-400 font-mono tabular-nums whitespace-nowrap">
-                          {item.dateOut || '—'}
+                          {(() => {
+                            if (!item.dateOut) return '—';
+                            const days = !isAvailable ? getDaysOut(item.dateOut) : null;
+                            return (
+                              <div className="flex items-center gap-1.5">
+                                <span>{item.dateOut}</span>
+                                {days !== null && (
+                                  <span
+                                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                      days >= 14
+                                        ? 'bg-red-500/15 text-red-400 border border-red-500/30'
+                                        : days >= 7
+                                        ? 'bg-amber-500/15 text-amber-400'
+                                        : 'text-zinc-500'
+                                    }`}
+                                  >
+                                    {days}d
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* Notes / Location */}
@@ -1193,12 +1236,22 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
                           </div>
                         )}
                       </div>
-                      <h2 className="text-base font-bold text-zinc-100 mt-2 truncate">
-                        {inspectedItem.itemName}
-                      </h2>
-                      <p className="text-xs text-zinc-400 font-mono mt-0.5">
-                        {inspectedItem.category} · {inspectedItem.location || 'Warehouse Storage'}
-                      </p>
+                      <div className="flex items-center gap-2.5 mt-2">
+                        <CategoryIcon
+                          category={inspectedItem.category}
+                          itemName={inspectedItem.itemName}
+                          itemId={inspectedItem.itemId}
+                          size="md"
+                        />
+                        <div className="min-w-0">
+                          <h2 className="text-base font-bold text-zinc-100 truncate">
+                            {inspectedItem.itemName}
+                          </h2>
+                          <p className="text-xs text-zinc-400 font-mono mt-0.5 truncate">
+                            {inspectedItem.category} · {inspectedItem.location || 'Warehouse Storage'}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                     <button
                       onClick={() => setInspectedItemId(null)}
@@ -1217,7 +1270,13 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
                         <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
                           Current Status
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {inspectedItem.reserved && (
+                            <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded border bg-red-500/15 text-red-300 border-red-500/35 flex items-center gap-1">
+                              <Lock className="w-3 h-3" />
+                              Competition Hold
+                            </span>
+                          )}
                           {inspectedItem.condition === 'Needs Repair' && (
                             <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded border bg-red-500/15 text-red-400 border-red-500/35 flex items-center gap-1">
                               <Wrench className="w-3 h-3" />
@@ -1270,27 +1329,51 @@ export const InventoryBrowser: React.FC<InventoryBrowserProps> = ({
                         </div>
                       )}
 
-                      {onToggleCondition && (
+                      {(onToggleCondition || (isAdmin && onToggleReserved)) && (
                         <div className="pt-2 border-t border-[#1a1a1f] space-y-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playClick();
-                              onToggleCondition(inspectedItem);
-                            }}
-                            className={`w-full py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors btn-tactile ${
-                              inspectedItem.condition === 'Needs Repair'
-                                ? 'bg-zinc-100 hover:bg-white text-zinc-950 border-zinc-200'
-                                : 'bg-[#111114] hover:bg-red-500/10 text-red-400 border-red-500/35'
-                            }`}
-                          >
-                            <Wrench className="w-3.5 h-3.5" />
-                            <span>
-                              {inspectedItem.condition === 'Needs Repair'
-                                ? 'Clear Flag — Mark Part Good'
-                                : 'Flag Part as Needs Repair'}
-                            </span>
-                          </button>
+                          {onToggleCondition && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playClick();
+                                onToggleCondition(inspectedItem);
+                              }}
+                              className={`w-full py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors btn-tactile ${
+                                inspectedItem.condition === 'Needs Repair'
+                                  ? 'bg-zinc-100 hover:bg-white text-zinc-950 border-zinc-200'
+                                  : 'bg-[#111114] hover:bg-red-500/10 text-red-400 border-red-500/35'
+                              }`}
+                            >
+                              <Wrench className="w-3.5 h-3.5" />
+                              <span>
+                                {inspectedItem.condition === 'Needs Repair'
+                                  ? 'Clear Flag — Mark Part Good'
+                                  : 'Flag Part as Needs Repair'}
+                              </span>
+                            </button>
+                          )}
+
+                          {isAdmin && onToggleReserved && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playClick();
+                                onToggleReserved(inspectedItem);
+                              }}
+                              className={`w-full py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors btn-tactile ${
+                                inspectedItem.reserved
+                                  ? 'bg-red-600/20 hover:bg-red-600/30 text-red-300 border-red-500/40'
+                                  : 'bg-[#111114] hover:bg-[#1a1a1f] text-zinc-200 border-[#27272d]'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              <span>
+                                {inspectedItem.reserved
+                                  ? 'Release Competition Hold'
+                                  : 'Reserve for Competition'}
+                              </span>
+                            </button>
+                          )}
 
                           {/* Admin Part Metadata Edit & Retire Controls */}
                           {isAdmin && (onUpdateItemDetails || onDeleteItem) && (

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-label="Zero-Formula-Overwrite Google Sheets Sync and Security Pipeline">
+  <defs>
+    <marker id="arrowCrimson" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+      <polygon points="0 0, 8 3.5, 0 7" fill="#c52329" />
+    </marker>
+    <marker id="arrowWhite" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+      <polygon points="0 0, 8 3.5, 0 7" fill="#a1a1aa" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="240" rx="16" fill="#09090b" stroke="#27272d" stroke-width="1.5" />
+
+  <!-- Stage 1: Client PWA & Offline Queue -->
+  <g transform="translate(36, 34)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="330" height="172" rx="12" fill="#111114" stroke="#27272d" />
+    <rect x="0" y="0" width="330" height="4" rx="2" fill="#c52329" />
+    <text x="20" y="34" fill="#c52329" font-size="11" font-weight="800" letter-spacing="0.6">STAGE 1 · PIT CLIENT (PWA)</text>
+    <text x="20" y="58" fill="#f4f4f5" font-size="16" font-weight="700">Phone, Tablet &amp; Shop Laptop</text>
+    <text x="20" y="84" fill="#a1a1aa" font-size="12">· Canonical ID Parser (sol 1 -&gt; VEXSOL-1)</text>
+    <text x="20" y="106" fill="#a1a1aa" font-size="12">· Local Repair &amp; Competition Hold Overrides</text>
+    <text x="20" y="128" fill="#a1a1aa" font-size="12">· Offline Queue replays when Wi-Fi returns</text>
+    <rect x="20" y="142" width="180" height="20" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="110" y="156" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="10">Workbox NetworkOnly /api/*</text>
+  </g>
+
+  <!-- Connector 1 -> 2 -->
+  <line x1="374" y1="104" x2="428" y2="104" stroke="#c52329" stroke-width="2.2" marker-end="url(#arrowCrimson)" />
+  <line x1="428" y1="138" x2="374" y2="138" stroke="#a1a1aa" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowWhite)" />
+
+  <!-- Stage 2: Express SSRF Proxy -->
+  <g transform="translate(436, 34)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="328" height="172" rx="12" fill="#111114" stroke="#27272d" />
+    <rect x="0" y="0" width="328" height="4" rx="2" fill="#f4f4f5" />
+    <text x="20" y="34" fill="#f4f4f5" font-size="11" font-weight="800" letter-spacing="0.6">STAGE 2 · EXPRESS PROXY (:3000)</text>
+    <text x="20" y="58" fill="#f4f4f5" font-size="16" font-weight="700">SSRF Guard &amp; Sanitizers</text>
+    <text x="20" y="84" fill="#a1a1aa" font-size="12">· HTTPS + script.google.com allowlist only</text>
+    <text x="20" y="106" fill="#a1a1aa" font-size="12">· Blocks localhost / private LAN / 169.254.*</text>
+    <text x="20" y="128" fill="#a1a1aa" font-size="12">· Filters spreadsheet formula artifacts (#REF!)</text>
+    <rect x="20" y="142" width="234" height="20" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="137" y="156" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="10">GET /api/sync · POST /api/action</text>
+  </g>
+
+  <!-- Connector 2 -> 3 -->
+  <line x1="772" y1="104" x2="826" y2="104" stroke="#c52329" stroke-width="2.2" marker-end="url(#arrowCrimson)" />
+  <line x1="826" y1="138" x2="772" y2="138" stroke="#a1a1aa" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowWhite)" />
+
+  <!-- Stage 3: Google Sheets + Apps Script -->
+  <g transform="translate(834, 34)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="330" height="172" rx="12" fill="#111114" stroke="#27272d" />
+    <rect x="0" y="0" width="330" height="4" rx="2" fill="#f59e0b" />
+    <text x="20" y="34" fill="#f59e0b" font-size="11" font-weight="800" letter-spacing="0.6">STAGE 3 · GOOGLE SHEETS</text>
+    <text x="20" y="58" fill="#f4f4f5" font-size="16" font-weight="700">Non-Destructive Ledger</text>
+    <text x="20" y="84" fill="#a1a1aa" font-size="12">· doGet() reads live XLOOKUP / MAP cells</text>
+    <text x="20" y="106" fill="#a1a1aa" font-size="12">· doPost() appends ONLY to LOGS tab</text>
+    <text x="20" y="128" fill="#a1a1aa" font-size="12">· Hardware sheet formulas stay 100% intact</text>
+    <rect x="20" y="142" width="186" height="20" rx="5" fill="#18181b" stroke="#27272d" />
+    <text x="113" y="156" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="10">docs/apps-script/Code.gs</text>
+  </g>
+</svg>

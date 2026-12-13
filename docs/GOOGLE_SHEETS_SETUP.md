@@ -32,7 +32,7 @@ Formula-driven hardware tabs are **never modified directly**.
 
 1. Open your Club 654 inventory Google Sheet.
 2. Go to **Extensions > Apps Script**.
-3. Open the web app, unlock **Admin Mode**, open **Google Sheet & Admin Settings > Backend Code**, and copy the generated `Code.gs` script.
+3. Copy [`docs/apps-script/Code.gs`](apps-script/Code.gs) directly from this repository (or unlock **Admin Mode** in the app and copy from **Google Sheet & Admin Settings > Backend Code**).
 4. Paste `Code.gs` into the Apps Script editor and save (`Ctrl+S` / `⌘S`).
 5. Click **Deploy > New deployment**.
 6. Under **Select type**, pick **Web app**:

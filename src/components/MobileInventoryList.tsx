@@ -29,11 +29,13 @@ import {
   CLUB_TEAMS,
   SENSOR_CATEGORIES,
   classifyVexCategory,
+  getDaysOut,
   normalizeItemId,
 } from '../types';
 import { SwipeableActionCard, useSlidingIndicator } from './MotionPrimitives';
 import { playClick, playBeep } from '../services/soundFx';
 import { getVexHardwareSpec } from '../data/vexSpecs';
+import { CategoryIcon } from './CategoryIcon';
 
 interface MobileInventoryListProps {
   items: InventoryItem[];
@@ -42,6 +44,7 @@ interface MobileInventoryListProps {
   onSelectCategory: (cat: VexCategory | 'All') => void;
   onOpenCheckout: (item: InventoryItem, action?: 'Check Out' | 'Check In') => void;
   onToggleCondition?: (item: InventoryItem) => void;
+  onToggleReserved?: (item: InventoryItem) => void;
   onOpenLabelPrinter?: () => void;
   isAdmin: boolean;
   onOpenAdminUnlock: () => void;
@@ -66,13 +69,15 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
   onSelectCategory,
   onOpenCheckout,
   onToggleCondition,
+  onToggleReserved,
   onOpenLabelPrinter,
   isAdmin,
-  onOpenAdminUnlock,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Available' | 'Checked Out'>('All');
   const [repairOnly, setRepairOnly] = useState(false);
+  const [reservedOnly, setReservedOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [teamFilter, setTeamFilter] = useState<string>('All');
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -80,7 +85,7 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
 
   useEffect(() => {
     setVisibleLimit(35);
-  }, [selectedCategory, statusFilter, repairOnly, teamFilter, searchQuery]);
+  }, [selectedCategory, statusFilter, repairOnly, reservedOnly, teamFilter, searchQuery]);
 
   const { containerRef: statusBarRef, setItemRef: setStatusTabRef, indicator: statusIndicator } =
     useSlidingIndicator<'All' | 'Available' | 'Checked Out'>(statusFilter, [items.length, selectedCategory, searchQuery]);
@@ -115,6 +120,10 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
       result = result.filter((i) => i.condition === 'Needs Repair');
     }
 
+    if (reservedOnly) {
+      result = result.filter((i) => i.reserved);
+    }
+
     if (teamFilter !== 'All') {
       if (teamFilter === 'Unassigned') {
         result = result.filter((i) => !i.currentUser);
@@ -137,7 +146,7 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
     }
 
     return result;
-  }, [items, selectedCategory, repairOnly, teamFilter, searchQuery]);
+  }, [items, selectedCategory, repairOnly, reservedOnly, teamFilter, searchQuery]);
 
   // Apply active status tab filter
   const filteredItems = useMemo(() => {
@@ -148,9 +157,16 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
   const availableCount = preStatusItems.filter((i) => i.status === 'Available').length;
   const checkedOutCount = preStatusItems.filter((i) => i.status === 'Checked Out').length;
   const repairCount = items.filter((i) => i.condition === 'Needs Repair').length;
+  const reservedCount = items.filter((i) => i.reserved).length;
+
+  const activeAdvancedCount =
+    (statusFilter !== 'All' ? 1 : 0) +
+    (repairOnly ? 1 : 0) +
+    (reservedOnly ? 1 : 0) +
+    (teamFilter !== 'All' ? 1 : 0);
 
   const hasActiveFilters =
-    Boolean(searchQuery) || selectedCategory !== 'All' || statusFilter !== 'All' || repairOnly || teamFilter !== 'All';
+    Boolean(searchQuery) || selectedCategory !== 'All' || activeAdvancedCount > 0;
 
   const resetAllFilters = () => {
     playClick();
@@ -158,6 +174,7 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
     onSelectCategory('All');
     setStatusFilter('All');
     setRepairOnly(false);
+    setReservedOnly(false);
     setTeamFilter('All');
   };
 
@@ -170,32 +187,56 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
 
   return (
     <div className="space-y-3 pb-24">
-      {/* Sticky Thumb-Friendly Search & Filter Controls */}
-      <div className="sticky top-14 z-20 -mx-3 px-3 pt-2 pb-2.5 bg-[#09090b]/98 border-b border-[#1a1a1f] space-y-2.5">
-        {/* Search Bar */}
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-          <input
-            type="text"
-            data-global-search="true"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search ID, part name, cabinet, team..."
-            className="w-full bg-[#111114] border border-[#27272d] rounded-xl pl-10 pr-10 py-2.5 text-xs font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-500 crimson-focus-glow transition-colors"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-100 p-2 btn-tactile"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+      {/* Compact Sticky Search + Snap Category Strip */}
+      <div className="sticky top-[52px] z-20 -mx-3 px-3 pt-2 pb-2 bg-[#09090b]/96 backdrop-blur-md border-b border-[#1a1a1f] space-y-2">
+        {/* Search Bar + Collapsible Filters Button */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
+            <input
+              type="text"
+              data-global-search="true"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search ID, name, team..."
+              className="w-full min-h-[42px] bg-[#111114] border border-[#27272d] rounded-xl pl-9 pr-9 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-red-500 crimson-focus-glow transition-colors"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-100 p-2 btn-tactile"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setShowFilters((prev) => !prev);
+            }}
+            aria-expanded={showFilters}
+            className={`min-h-[42px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors btn-tactile ${
+              showFilters || activeAdvancedCount > 0
+                ? 'bg-[#1a1a1f] border-red-500/45 text-zinc-100'
+                : 'bg-[#111114] border-[#27272d] text-zinc-300'
+            }`}
+          >
+            <Filter className="w-3.5 h-3.5 text-red-400" />
+            <span>Filter</span>
+            {activeAdvancedCount > 0 && (
+              <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-red-600 text-white rounded-md leading-none">
+                {activeAdvancedCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        {/* Category Swipe Row */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 text-xs">
+        {/* Horizontally Snapping Category Rail */}
+        <div className="snap-x-rail flex items-center gap-1.5 py-0.5 -mx-1 px-1 text-xs">
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat;
             return (
@@ -205,9 +246,9 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
                   playClick();
                   onSelectCategory(cat);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all min-h-[34px] flex items-center justify-center border btn-tactile ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all min-h-[34px] flex items-center justify-center border btn-tactile ${
                   isSelected
-                    ? 'bg-[#1a1a1f] text-zinc-100 border-red-500/45 shadow-sm'
+                    ? 'bg-[#1a1a1f] text-zinc-100 border-red-500/50 shadow-sm'
                     : 'bg-[#111114] text-zinc-400 hover:text-zinc-100 border-[#27272d]'
                 }`}
               >
@@ -216,136 +257,158 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
             );
           })}
         </div>
-
-        {/* Status Segmented Control + Team Selector Row */}
-        <div className="flex items-center gap-2">
-          <div
-            ref={statusBarRef}
-            className="relative flex-1 grid grid-cols-3 gap-1 p-1 bg-[#111114] border border-[#27272d] rounded-xl text-[11px] font-mono"
-          >
-            {statusIndicator.ready && (
-              <div
-                aria-hidden="true"
-                style={{
-                  transform: `translate3d(${statusIndicator.left}px, ${statusIndicator.top}px, 0)`,
-                  width: `${statusIndicator.width}px`,
-                  height: `${statusIndicator.height}px`,
-                }}
-                className={`absolute top-0 left-0 rounded-lg pointer-events-none transition-[transform,width,height,background-color,border-color] duration-300 ease-[cubic-bezier(0.34,1.35,0.64,1)] border ${
-                  statusFilter === 'Checked Out'
-                    ? 'bg-amber-500/20 border-amber-500/35'
-                    : statusFilter === 'Available'
-                    ? 'bg-zinc-200/15 border-zinc-400/35'
-                    : 'bg-[#1a1a1f] border-red-500/40'
-                }`}
-              />
-            )}
-            <button
-              ref={setStatusTabRef('All')}
-              onClick={() => {
-                playClick();
-                setStatusFilter('All');
-              }}
-              className={`relative z-10 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center justify-center ${
-                statusFilter === 'All'
-                  ? 'text-zinc-100 font-bold'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              All ({filteredItems.length})
-            </button>
-            <button
-              ref={setStatusTabRef('Available')}
-              onClick={() => {
-                playClick();
-                setStatusFilter('Available');
-              }}
-              className={`relative z-10 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center justify-center ${
-                statusFilter === 'Available'
-                  ? 'text-zinc-100 font-bold'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              Ready ({availableCount})
-            </button>
-            <button
-              ref={setStatusTabRef('Checked Out')}
-              onClick={() => {
-                playClick();
-                setStatusFilter('Checked Out');
-              }}
-              className={`relative z-10 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center justify-center ${
-                statusFilter === 'Checked Out'
-                  ? 'text-amber-400 font-bold'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              Out ({checkedOutCount})
-            </button>
-          </div>
-
-          <select
-            value={teamFilter}
-            onChange={(e) => {
-              playClick();
-              setTeamFilter(e.target.value);
-            }}
-            aria-label="Filter by Team"
-            className="min-h-[42px] px-2.5 text-[11px] bg-[#111114] border border-[#27272d] rounded-xl text-zinc-200 font-mono focus:outline-none focus:border-red-500 shrink-0"
-          >
-            <option value="All">All Teams</option>
-            {activeTeams.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-            <option value="Unassigned">In Pit</option>
-          </select>
-        </div>
       </div>
 
-      {/* Item count ticker + Repair Filter & Label shortcut */}
-      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 px-1 flex-wrap">
-        <span>Showing {filteredItems.length} of {items.length} parts · Swipe left for quick action</span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              playClick();
-              setRepairOnly((prev) => !prev);
-            }}
-            className={`px-2 py-0.5 rounded-md border flex items-center gap-1 transition-colors ${
-              repairOnly
-                ? 'bg-red-500/20 text-red-300 border-red-500/40 font-bold'
-                : 'bg-[#111114] text-zinc-400 border-[#27272d]'
-            }`}
-          >
-            <Wrench className="w-3 h-3" />
-            <span>Repair ({repairCount})</span>
-          </button>
-          {onOpenLabelPrinter && (
+      {/* Collapsible Filters Panel (Scrolls naturally, does not bloat sticky viewport height) */}
+      {showFilters && (
+        <div className="p-3 rounded-2xl bg-[#111114] border border-[#27272d] space-y-2.5 animate-fade-in-up">
+          <div className="flex items-center gap-2">
+            <div
+              ref={statusBarRef}
+              className="relative flex-1 grid grid-cols-3 gap-1 p-1 bg-[#09090b] border border-[#27272d] rounded-xl text-[11px] font-mono"
+            >
+              {statusIndicator.ready && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate3d(${statusIndicator.left}px, ${statusIndicator.top}px, 0)`,
+                    width: `${statusIndicator.width}px`,
+                    height: `${statusIndicator.height}px`,
+                  }}
+                  className={`absolute top-0 left-0 rounded-lg pointer-events-none transition-[transform,width,height,background-color,border-color] duration-300 ease-[cubic-bezier(0.34,1.35,0.64,1)] border ${
+                    statusFilter === 'Checked Out'
+                      ? 'bg-amber-500/20 border-amber-500/35'
+                      : statusFilter === 'Available'
+                      ? 'bg-zinc-200/15 border-zinc-400/35'
+                      : 'bg-[#1a1a1f] border-red-500/40'
+                  }`}
+                />
+              )}
+              <button
+                ref={setStatusTabRef('All')}
+                onClick={() => {
+                  playClick();
+                  setStatusFilter('All');
+                }}
+                className={`relative z-10 py-1.5 rounded-lg transition-colors min-h-[36px] flex items-center justify-center ${
+                  statusFilter === 'All'
+                    ? 'text-zinc-100 font-bold'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                All ({preStatusItems.length})
+              </button>
+              <button
+                ref={setStatusTabRef('Available')}
+                onClick={() => {
+                  playClick();
+                  setStatusFilter('Available');
+                }}
+                className={`relative z-10 py-1.5 rounded-lg transition-colors min-h-[36px] flex items-center justify-center ${
+                  statusFilter === 'Available'
+                    ? 'text-zinc-100 font-bold'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                Ready ({availableCount})
+              </button>
+              <button
+                ref={setStatusTabRef('Checked Out')}
+                onClick={() => {
+                  playClick();
+                  setStatusFilter('Checked Out');
+                }}
+                className={`relative z-10 py-1.5 rounded-lg transition-colors min-h-[36px] flex items-center justify-center ${
+                  statusFilter === 'Checked Out'
+                    ? 'text-amber-400 font-bold'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                Out ({checkedOutCount})
+              </button>
+            </div>
+
+            <select
+              value={teamFilter}
+              onChange={(e) => {
+                playClick();
+                setTeamFilter(e.target.value);
+              }}
+              aria-label="Filter by Team"
+              className="min-h-[44px] px-2.5 text-[11px] bg-[#09090b] border border-[#27272d] rounded-xl text-zinc-200 font-mono focus:outline-none focus:border-red-500 shrink-0"
+            >
+              <option value="All">All Teams</option>
+              {activeTeams.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+              <option value="Unassigned">In Pit</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => {
                 playClick();
-                onOpenLabelPrinter();
+                setRepairOnly((prev) => !prev);
               }}
-              className="px-2 py-0.5 rounded-md border bg-[#111114] text-zinc-300 border-[#27272d] flex items-center gap-1"
+              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-mono flex items-center gap-1.5 transition-colors ${
+                repairOnly
+                  ? 'bg-red-500/20 text-red-300 border-red-500/45 font-bold'
+                  : 'bg-[#09090b] text-zinc-400 border-[#27272d]'
+              }`}
             >
-              <QrCode className="w-3 h-3 text-red-400" />
-              <span>Labels</span>
+              <Wrench className="w-3 h-3" />
+              <span>Repair ({repairCount})</span>
             </button>
-          )}
-          {hasActiveFilters && (
+
             <button
-              onClick={resetAllFilters}
-              className="text-red-400 hover:underline font-medium flex items-center gap-1"
+              type="button"
+              onClick={() => {
+                playClick();
+                setReservedOnly((prev) => !prev);
+              }}
+              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-mono flex items-center gap-1.5 transition-colors ${
+                reservedOnly
+                  ? 'bg-red-500/20 text-red-300 border-red-500/45 font-bold'
+                  : 'bg-[#09090b] text-zinc-400 border-[#27272d]'
+              }`}
             >
-              <RotateCw className="w-3 h-3" />
-              <span>Reset</span>
+              <Lock className="w-3 h-3" />
+              <span>Hold ({reservedCount})</span>
             </button>
-          )}
+
+            {onOpenLabelPrinter && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onOpenLabelPrinter();
+                }}
+                className="min-h-[36px] px-2.5 py-1 rounded-xl border bg-[#09090b] text-zinc-300 border-[#27272d] text-[11px] font-mono flex items-center gap-1.5"
+              >
+                <QrCode className="w-3 h-3 text-red-400" />
+                <span>Labels</span>
+              </button>
+            )}
+          </div>
         </div>
+      )}
+
+      {/* Item count ticker + Reset */}
+      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 px-1 flex-wrap">
+        <span>Showing {filteredItems.length} of {items.length} parts · Swipe left for action</span>
+        {hasActiveFilters && (
+          <button
+            onClick={resetAllFilters}
+            className="text-red-400 hover:underline font-medium flex items-center gap-1 py-1"
+          >
+            <RotateCw className="w-3 h-3" />
+            <span>Reset</span>
+          </button>
+        )}
       </div>
 
       {/* Cards List */}
@@ -409,7 +472,7 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
               >
                 <div
                   style={idx < 10 ? ({ '--row-idx': idx } as React.CSSProperties) : undefined}
-                  className={`bg-[#111114] border rounded-2xl p-4 transition-colors ${
+                  className={`bg-[#111114] border rounded-2xl p-4 transition-colors mobile-card-press ${
                     needsRepair
                       ? 'border-red-500/45 bg-[#151114]'
                       : isOverdue
@@ -435,9 +498,10 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
                     }}
                     className="cursor-pointer rounded-xl focus-visible:outline-none"
                   >
-                    {/* Header row: Item ID + Status */}
+                    {/* Header row: Icon + Item ID + Status */}
                     <div className="flex items-center justify-between gap-2 font-mono">
                       <div className="flex items-center gap-2 min-w-0">
+                        <CategoryIcon category={item.category} itemName={item.itemName} itemId={item.itemId} size="sm" />
                         <span className="text-xs font-bold text-zinc-100 bg-[#1a1a1f] px-2.5 py-0.5 rounded-md border border-zinc-700 shrink-0">
                           {item.itemId}
                         </span>
@@ -446,7 +510,12 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-xs font-semibold shrink-0">
+                      <div className="flex items-center gap-1 text-xs font-semibold shrink-0">
+                        {item.reserved && (
+                          <span className="text-red-300 font-bold bg-red-500/15 px-1.5 py-0.5 rounded-md border border-red-500/35 text-[9px]">
+                            HOLD
+                          </span>
+                        )}
                         {needsRepair && (
                           <span className="text-red-400 font-bold bg-red-500/15 px-1.5 py-0.5 rounded-md border border-red-500/35 text-[9px]">
                             REPAIR
@@ -476,11 +545,23 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
                             {item.location}
                           </span>
                         )}
-                        {!isAvailable && item.dateOut && (
-                          <span className="text-zinc-400">
-                            · OUT: {daysOut}d ago
-                          </span>
-                        )}
+                        {!isAvailable && item.dateOut && (() => {
+                          const age = getDaysOut(item.dateOut);
+                          const displayAge = age ?? daysOut;
+                          return (
+                            <span
+                              className={
+                                displayAge >= 14
+                                  ? 'text-red-400 font-bold'
+                                  : displayAge >= 7
+                                  ? 'text-amber-400 font-semibold'
+                                  : 'text-zinc-400'
+                              }
+                            >
+                              · OUT: {displayAge}d ago
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -530,7 +611,7 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
                               playClick();
                               onToggleCondition(item);
                             }}
-                            className={`w-full py-2 px-3 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                            className={`w-full min-h-[42px] py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                               needsRepair
                                 ? 'bg-zinc-100 text-zinc-950 border-zinc-200'
                                 : 'bg-[#09090b] text-red-400 border-red-500/35 hover:bg-red-500/10'
@@ -538,6 +619,24 @@ export const MobileInventoryList: React.FC<MobileInventoryListProps> = ({
                           >
                             <Wrench className="w-3.5 h-3.5" />
                             <span>{needsRepair ? 'Mark Part Condition as Good' : 'Flag Part as Needs Repair'}</span>
+                          </button>
+                        )}
+
+                        {isAdmin && onToggleReserved && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              onToggleReserved(item);
+                            }}
+                            className={`w-full min-h-[42px] py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                              item.reserved
+                                ? 'bg-red-600/20 text-red-300 border-red-500/40'
+                                : 'bg-[#09090b] text-zinc-200 border-[#27272d] hover:bg-[#1a1a1f]'
+                            }`}
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span>{item.reserved ? 'Release Competition Hold' : 'Reserve for Competition'}</span>
                           </button>
                         )}
 

@@ -21,19 +21,27 @@ import {
   Eye,
   Check,
   QrCode,
+  RefreshCw,
+  ShieldAlert,
+  UserCheck,
 } from 'lucide-react';
 import {
   InventoryItem,
   AuditLog,
   VexCategory,
   ActiveTab,
+  SyncStatus,
   CLUB_TEAMS,
   classifyVexCategory,
   getCategoryDefaultLocation,
+  getDaysOut,
+  formatSyncAgo,
+  normalizeItemId,
 } from '../types';
 import { playClick, playBeep, playSuccess } from '../services/soundFx';
 import { getVexHardwareSpec, VEX_HARDWARE_SPECS } from '../data/vexSpecs';
 import { SpotlightCard, AnimatedNumber, AnimatedRingGauge } from './MotionPrimitives';
+import { CategoryIcon } from './CategoryIcon';
 
 interface CommandCenterProps {
   items: InventoryItem[];
@@ -48,6 +56,10 @@ interface CommandCenterProps {
   onClearAllRepairFlags?: () => void;
   onOpenSettings?: () => void;
   onOpenLabelPrinter?: () => void;
+  syncStatus?: SyncStatus;
+  onSyncNow?: () => void;
+  lastBorrowerEmail?: string;
+  onClearBorrowerEmail?: () => void;
   isAdmin?: boolean;
   onOpenAdminUnlock?: () => void;
   isMobileMode?: boolean;
@@ -68,6 +80,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   onClearAllRepairFlags,
   onOpenSettings,
   onOpenLabelPrinter,
+  syncStatus,
+  onSyncNow,
+  lastBorrowerEmail = '',
+  onClearBorrowerEmail,
   isAdmin = false,
   onOpenAdminUnlock,
   isMobileMode = false,
@@ -206,10 +222,33 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   const solenoidCheckedOut = solenoidItems.filter((i) => i.status === 'Checked Out').length;
   const solenoidAvailable = solenoidItems.length - solenoidCheckedOut;
 
-  // Cabinet stats
+  // Cabinet stats (available & totals)
+  const cabinet1Total = brainItems.length + radioItems.length;
   const cabinet1Available = brainAvailable + radioAvailable;
+  const pneumaticsTotal = solenoidItems.length;
   const pneumaticsAvailable = solenoidAvailable;
+  const sensorsCabinetTotal = sensorsItems.length;
   const sensorsCabinetAvailable = sensorsAvailable;
+  const reservedCount = items.filter((i) => i.reserved).length;
+
+  // Checkouts matched to the student's remembered email
+  const myCheckedOutItems = useMemo(() => {
+    const clean = lastBorrowerEmail.trim().toLowerCase();
+    if (!clean) return [];
+    const sortedLogs = [...logs].sort(
+      (a, b) => (new Date(b.timestamp).getTime() || 0) - (new Date(a.timestamp).getTime() || 0)
+    );
+    return items.filter((item) => {
+      if (item.status !== 'Checked Out') return false;
+      const itemNorm = normalizeItemId(item.itemId, item.category).toUpperCase();
+      const latestOut = sortedLogs.find(
+        (l) =>
+          l.action === 'Check Out' &&
+          normalizeItemId(String(l.itemId || ''), l.category).toUpperCase() === itemNorm
+      );
+      return latestOut?.userEmail?.trim().toLowerCase() === clean;
+    });
+  }, [items, logs, lastBorrowerEmail]);
 
   // Fast 1-click borrow shortcuts: Find the first available item of each popular category
   const inertialItems = items.filter((i) => getItemCat(i) === 'Inertial');
@@ -376,9 +415,29 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100 flex items-center gap-2.5">
             <span>VEX Robotics Inventory</span>
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
-            Live parts count across all club teams
-          </p>
+          <div className="flex items-center gap-2.5 flex-wrap mt-1">
+            <p className="text-sm text-zinc-400">
+              Live parts count across all club teams
+            </p>
+            {syncStatus && (
+              <>
+                <span className="text-zinc-600 hidden xs:inline" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    onSyncNow?.();
+                  }}
+                  disabled={syncStatus.isSyncing}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-300 hover:text-white bg-[#111114] border border-[#27272d] hover:border-zinc-700 px-2.5 py-0.5 rounded-md transition-colors btn-tactile"
+                  title="Sync now with Google Sheets"
+                >
+                  <RefreshCw className={`w-3 h-3 text-red-400 ${syncStatus.isSyncing ? 'animate-spin' : ''}`} />
+                  <span>{syncStatus.isSyncing ? 'Syncing...' : formatSyncAgo(syncStatus.lastSynced)}</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
           {onOpenLabelPrinter && (
@@ -499,8 +558,64 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         );
       })()}
 
+      {/* Student Personal Active Checkouts Banner (Remembered Email) */}
+      {lastBorrowerEmail && (
+        <div className="p-3.5 rounded-xl bg-[#111114] border border-[#27272d] flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in-up">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#1a1a1f] border border-[#27272d] flex items-center justify-center shrink-0">
+              <UserCheck className="w-4 h-4 text-red-400" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap text-xs">
+                <span className="text-zinc-400">Your Pit Session:</span>
+                <span className="font-mono font-semibold text-zinc-100 truncate">{lastBorrowerEmail}</span>
+              </div>
+              <div className="text-[11px] text-zinc-400 mt-0.5">
+                {myCheckedOutItems.length > 0 ? (
+                  <span>
+                    <strong className="text-amber-400 font-mono">{myCheckedOutItems.length}</strong>{' '}
+                    {myCheckedOutItems.length === 1 ? 'part' : 'parts'} currently checked out under your email
+                  </span>
+                ) : (
+                  <span>No active parts checked out under your email</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            {myCheckedOutItems.slice(0, 3).map((item) => (
+              <button
+                key={item.itemId}
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onOpenCheckout(item, 'Check In');
+                }}
+                className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-lg bg-[#09090b] hover:bg-[#1a1a1f] border border-amber-500/35 text-[11px] font-mono text-zinc-100 flex items-center gap-1.5 transition-colors btn-tactile"
+              >
+                <span className="font-bold text-amber-400">{item.itemId}</span>
+                <span className="text-zinc-400">· Return</span>
+              </button>
+            ))}
+            {onClearBorrowerEmail && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onClearBorrowerEmail();
+                }}
+                className="text-[11px] text-zinc-400 hover:text-zinc-200 underline underline-offset-4 px-1.5 py-1"
+              >
+                Switch email
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 2. Quick Check Out / Return Banner */}
-      <SpotlightCard className="bg-[#111114] border border-[#27272d] rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 animate-section-enter">
+      <SpotlightCard className="bg-[#111114] border border-[#27272d] rounded-xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 animate-section-enter">
         <div className="max-w-xl">
           <div className="text-[11px] font-mono font-medium tracking-wider text-zinc-400 uppercase">
             QUICK CHECK OUT &amp; RETURN
@@ -515,7 +630,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               : 'Your school email is required so we know who has each part.'}
           </p>
           {isAdmin && (
-            <div className="flex items-center gap-3 mt-2.5 text-[11px] font-mono">
+            <div className="flex items-center gap-3 mt-2.5 text-[11px] font-mono flex-wrap">
               <button
                 type="button"
                 onClick={() => {
@@ -556,56 +671,58 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           )}
         </div>
 
-        {/* Interactive Cabinet Locations Inset Box */}
-        <div className="bg-[#09090b] border border-zinc-800/80 rounded-lg p-3 text-xs font-mono text-zinc-300 space-y-1.5 shrink-0">
-          <div className="flex items-center justify-between gap-3 font-semibold text-zinc-200">
-            <span>Cabinet Locations:</span>
-            {activeCabinetFilter && (
+        {/* Visual 3-Bay Cabinet Stock Selector */}
+        <div className="w-full lg:w-auto lg:min-w-[330px] space-y-2 shrink-0">
+          <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 px-0.5">
+            <span className="uppercase tracking-wider font-semibold text-zinc-300">Pit Cabinets</span>
+            {activeCabinetFilter ? (
               <button
                 onClick={() => setActiveCabinetFilter(null)}
                 className="text-[10px] text-red-400 hover:underline font-normal"
               >
-                Clear filter
+                Clear ({activeCabinetFilter})
               </button>
+            ) : (
+              <span className="text-[10px] text-zinc-500">Tap bay to filter</span>
             )}
           </div>
-          <button
-            onClick={() => setActiveCabinetFilter(activeCabinetFilter === 'Cabinet 1' ? null : 'Cabinet 1')}
-            className={`w-full text-left px-2 py-1 rounded transition-all flex items-center justify-between gap-2 text-xs btn-tactile ${
-              activeCabinetFilter === 'Cabinet 1'
-                ? 'bg-red-500/15 text-red-300 border border-red-500/30'
-                : 'hover:bg-zinc-800/50 text-zinc-400 border border-transparent'
-            }`}
-          >
-            <span>· Cabinet 1: <strong className="text-zinc-300 font-normal">Brain, Radio</strong></span>
-            <span className="text-[10px] font-bold text-zinc-200 font-mono">{cabinet1Available} ready</span>
-          </button>
-          <button
-            onClick={() =>
-              setActiveCabinetFilter(activeCabinetFilter === 'Pneumatics Cabinet' ? null : 'Pneumatics Cabinet')
-            }
-            className={`w-full text-left px-2 py-1 rounded transition-all flex items-center justify-between gap-2 text-xs btn-tactile ${
-              activeCabinetFilter === 'Pneumatics Cabinet'
-                ? 'bg-red-500/15 text-red-300 border border-red-500/30'
-                : 'hover:bg-zinc-800/50 text-zinc-400 border border-transparent'
-            }`}
-          >
-            <span>· Pneumatics: <strong className="text-zinc-300 font-normal">Solenoids</strong></span>
-            <span className="text-[10px] font-bold text-zinc-200 font-mono">{pneumaticsAvailable} ready</span>
-          </button>
-          <button
-            onClick={() =>
-              setActiveCabinetFilter(activeCabinetFilter === 'Sensor Cabinet' ? null : 'Sensor Cabinet')
-            }
-            className={`w-full text-left px-2 py-1 rounded transition-all flex items-center justify-between gap-2 text-xs btn-tactile ${
-              activeCabinetFilter === 'Sensor Cabinet'
-                ? 'bg-red-500/15 text-red-300 border border-red-500/30'
-                : 'hover:bg-zinc-800/50 text-zinc-400 border border-transparent'
-            }`}
-          >
-            <span>· Sensor Cabinet: <strong className="text-zinc-300 font-normal">All Sensors</strong></span>
-            <span className="text-[10px] font-bold text-zinc-200 font-mono">{sensorsCabinetAvailable} ready</span>
-          </button>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: 'Cabinet 1', label: 'Cabinet 1', parts: 'Brain · Radio', ready: cabinet1Available, total: cabinet1Total },
+              { id: 'Pneumatics Cabinet', label: 'Pneumatics', parts: 'Solenoids', ready: pneumaticsAvailable, total: pneumaticsTotal },
+              { id: 'Sensor Cabinet', label: 'Sensors', parts: 'Opt · Dist · IMU', ready: sensorsCabinetAvailable, total: sensorsCabinetTotal },
+            ].map((bay) => {
+              const isSelected = activeCabinetFilter === bay.id;
+              const pct = bay.total > 0 ? Math.round((bay.ready / bay.total) * 100) : 0;
+              return (
+                <button
+                  key={bay.id}
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setActiveCabinetFilter(isSelected ? null : bay.id);
+                  }}
+                  className={`p-2.5 rounded-xl border text-left transition-all btn-tactile ${
+                    isSelected
+                      ? 'bg-red-500/15 border-red-500/45 text-zinc-100'
+                      : 'bg-[#09090b] hover:bg-[#1a1a1f] border-[#27272d] text-zinc-300'
+                  }`}
+                >
+                  <div className="text-[11px] font-bold text-zinc-100 truncate">{bay.label}</div>
+                  <div className="text-[10px] text-zinc-500 truncate mt-0.5">{bay.parts}</div>
+                  <div className="mt-2 h-1 w-full bg-[#1a1a1f] rounded-full overflow-hidden">
+                    <div
+                      style={{ width: barsReady ? `${pct}%` : '0%' }}
+                      className={`h-full rounded-full progress-fill ${isSelected ? 'bg-red-500' : 'bg-zinc-200'}`}
+                    />
+                  </div>
+                  <div className="mt-1.5 text-[10px] font-mono tabular-nums text-zinc-300">
+                    <strong className="text-zinc-100">{bay.ready}</strong>/{bay.total}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Big Action Buttons */}
@@ -719,11 +836,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 disabled={!firstAvailableBrain}
                 className="p-2.5 bg-[#09090b] hover:bg-[#1a1a1f] border border-[#27272d] rounded-lg text-left group disabled:opacity-50 card-hover-lift animate-card-enter stagger-1"
               >
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase font-mono">
-                  <span>Brain</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CategoryIcon category="Brain" size="sm" />
+                    <span className="text-[10px] text-zinc-400 uppercase font-mono truncate">Brain</span>
+                  </div>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-0.5 transition-colors">
+                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-1.5 transition-colors">
                   {firstAvailableBrain ? firstAvailableBrain.itemId : 'None Available'}
                 </div>
                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
@@ -736,11 +856,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 disabled={!firstAvailableRadio}
                 className="p-2.5 bg-[#09090b] hover:bg-[#1a1a1f] border border-[#27272d] rounded-lg text-left group disabled:opacity-50 card-hover-lift animate-card-enter stagger-2"
               >
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase font-mono">
-                  <span>Radio</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CategoryIcon category="Radio" size="sm" />
+                    <span className="text-[10px] text-zinc-400 uppercase font-mono truncate">Radio</span>
+                  </div>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-0.5 transition-colors">
+                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-1.5 transition-colors">
                   {firstAvailableRadio ? firstAvailableRadio.itemId : 'None Available'}
                 </div>
                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
@@ -753,11 +876,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 disabled={!firstAvailableSolenoid}
                 className="p-2.5 bg-[#09090b] hover:bg-[#1a1a1f] border border-[#27272d] rounded-lg text-left group disabled:opacity-50 card-hover-lift animate-card-enter stagger-3"
               >
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase font-mono">
-                  <span>Solenoid</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CategoryIcon category="Solenoids" size="sm" />
+                    <span className="text-[10px] text-zinc-400 uppercase font-mono truncate">Solenoid</span>
+                  </div>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-0.5 transition-colors">
+                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-1.5 transition-colors">
                   {firstAvailableSolenoid ? firstAvailableSolenoid.itemId : 'None Available'}
                 </div>
                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
@@ -770,11 +896,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 disabled={!firstAvailableInertial}
                 className="p-2.5 bg-[#09090b] hover:bg-[#1a1a1f] border border-[#27272d] rounded-lg text-left group disabled:opacity-50 card-hover-lift animate-card-enter stagger-4"
               >
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase font-mono">
-                  <span>Inertial Sensor</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CategoryIcon category="Inertial" size="sm" />
+                    <span className="text-[10px] text-zinc-400 uppercase font-mono truncate">Inertial</span>
+                  </div>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-0.5 transition-colors">
+                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-1.5 transition-colors">
                   {firstAvailableInertial ? firstAvailableInertial.itemId : 'None Available'}
                 </div>
                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
@@ -787,11 +916,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 disabled={!firstAvailableDistance}
                 className="p-2.5 bg-[#09090b] hover:bg-[#1a1a1f] border border-[#27272d] rounded-lg text-left group disabled:opacity-50 card-hover-lift animate-card-enter stagger-5"
               >
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase font-mono">
-                  <span>Distance Sensor</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CategoryIcon category="Distance" size="sm" />
+                    <span className="text-[10px] text-zinc-400 uppercase font-mono truncate">Distance</span>
+                  </div>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-0.5 transition-colors">
+                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-1.5 transition-colors">
                   {firstAvailableDistance ? firstAvailableDistance.itemId : 'None Available'}
                 </div>
                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
@@ -804,11 +936,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 disabled={!firstAvailableOptical}
                 className="p-2.5 bg-[#09090b] hover:bg-[#1a1a1f] border border-[#27272d] rounded-lg text-left group disabled:opacity-50 card-hover-lift animate-card-enter stagger-6"
               >
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase font-mono">
-                  <span>Optical Sensor</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CategoryIcon category="Optical" size="sm" />
+                    <span className="text-[10px] text-zinc-400 uppercase font-mono truncate">Optical</span>
+                  </div>
+                  <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-0.5 transition-colors">
+                <div className="text-xs font-semibold text-zinc-100 group-hover:text-red-400 truncate mt-1.5 transition-colors">
                   {firstAvailableOptical ? firstAvailableOptical.itemId : 'None Available'}
                 </div>
                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
@@ -848,6 +983,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   const cat = getItemCat(item);
                   const loc = item.location || getCategoryDefaultLocation(cat);
                   const isAvail = item.status === 'Available';
+                  const daysOut = !isAvail ? getDaysOut(item.dateOut) : null;
 
                   return (
                     <div
@@ -856,19 +992,29 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       className="p-3 bg-[#09090b] border border-[#27272d] rounded-lg flex flex-col justify-between card-hover-lift animate-row-enter"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <span className="font-mono text-xs font-bold text-zinc-100">{item.itemId}</span>
+                        <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <CategoryIcon category={cat} itemName={item.itemName} itemId={item.itemId} size="sm" />
+                            <span className="font-mono text-xs font-bold text-zinc-100 truncate">{item.itemId}</span>
+                          </div>
                           <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded font-mono ${
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded font-mono shrink-0 ${
                               isAvail
                                 ? 'bg-zinc-200/10 text-zinc-200 border border-zinc-400/25'
                                 : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                             }`}
                           >
-                            {isAvail ? 'Available' : `Held by ${item.currentUser || 'Team'}`}
+                            {isAvail ? 'Available' : `${item.currentUser || 'Team'}${daysOut !== null ? ` · ${daysOut}d` : ''}`}
                           </span>
                         </div>
-                        <div className="text-xs text-zinc-300 font-medium truncate">{item.itemName}</div>
+                        <div className="flex items-center gap-1.5">
+                          <div className="text-xs text-zinc-300 font-medium truncate">{item.itemName}</div>
+                          {item.reserved && (
+                            <span className="text-[9px] font-mono font-bold text-red-300 bg-red-500/15 border border-red-500/35 px-1 py-0.5 rounded shrink-0">
+                              HOLD
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[10px] text-zinc-500 mt-1 flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-zinc-400" />
                           <span>{loc}</span>
@@ -879,14 +1025,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         {isAvail ? (
                           <button
                             onClick={() => onOpenCheckout(item, 'Check Out')}
-                            className="w-full py-1 text-[11px] font-semibold text-zinc-100 bg-[#1a1a1f] hover:bg-[#27272d] border border-[#27272d] rounded transition-colors text-center btn-tactile"
+                            className="w-full min-h-[36px] sm:min-h-0 py-1 text-[11px] font-semibold text-zinc-100 bg-[#1a1a1f] hover:bg-[#27272d] border border-[#27272d] rounded transition-colors text-center btn-tactile"
                           >
                             + Check Out
                           </button>
                         ) : (
                           <button
                             onClick={() => onOpenCheckout(item, 'Check In')}
-                            className="w-full py-1 text-[11px] font-semibold text-zinc-100 bg-[#1a1a1f] hover:bg-[#27272d] border border-[#27272d] rounded transition-colors text-center btn-tactile"
+                            className="w-full min-h-[36px] sm:min-h-0 py-1 text-[11px] font-semibold text-zinc-100 bg-[#1a1a1f] hover:bg-[#27272d] border border-[#27272d] rounded transition-colors text-center btn-tactile"
                           >
                             ← Return
                           </button>
@@ -901,172 +1047,149 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         )}
       </SpotlightCard>
 
-      {/* 3. Eight Metric Cards (2 rows of 4 cards) - Interactive with Drilldown click & subtle 3D tilt */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        {/* Row 1 */}
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            onNavigateTab('inventory');
-          }}
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-1"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>TOTAL ITEMS</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={totalCount} />
-          </div>
-          <div className="text-[11px] sm:text-xs text-zinc-400 mt-1">Total club parts</div>
-        </SpotlightCard>
-
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            setCategoryFilter('Available');
-            const searchEl = document.querySelector<HTMLInputElement>('input[data-global-search="true"], input[type="text"]');
-            if (searchEl) searchEl.focus();
-          }}
-          spotlightColor="rgba(244, 244, 245, 0.08)"
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-2"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>AVAILABLE NOW</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={availableCount} />
-          </div>
-          <div className="text-[11px] sm:text-xs text-zinc-300 font-medium mt-1">Ready in storage</div>
-        </SpotlightCard>
-
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            setActiveDrilldown('overdue');
-          }}
-          spotlightColor="rgba(245, 158, 11, 0.1)"
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-3"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>CHECKED OUT</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={checkedOutCount} />
-          </div>
-          <div className="text-[11px] sm:text-xs text-amber-400 font-medium mt-1">Tap to view borrowers</div>
-        </SpotlightCard>
-
-        <SpotlightCard
-          tilt
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 card-hover-lift shadow-sm animate-card-enter stagger-4 flex items-center justify-between gap-2"
-        >
-          <div className="min-w-0">
-            <div className="text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase truncate">
-              IN USE
+      {/* 3. Streamlined 4-Card Primary KPI Row + Secondary Unboxed Quick-Stats Strip */}
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <SpotlightCard
+            tilt
+            onClick={() => {
+              playClick();
+              onNavigateTab('inventory');
+            }}
+            className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-1"
+          >
+            <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              <span>TOTAL STOCK</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
             </div>
             <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-              <AnimatedNumber value={Number(utilizationRate)} suffix="%" />
+              <AnimatedNumber value={totalCount} />
             </div>
-            <div className="text-[11px] sm:text-xs text-zinc-400 mt-1 truncate">Parts checked out</div>
-          </div>
-          <div className="shrink-0 hidden xs:block sm:block">
-            <AnimatedRingGauge
-              percent={Number(utilizationRate)}
-              size={44}
-              strokeWidth={4}
-              strokeColor="#c52329"
-            />
-          </div>
-        </SpotlightCard>
+            <div className="text-[11px] sm:text-xs text-zinc-400 mt-1">Tracked VEX parts</div>
+          </SpotlightCard>
 
-        {/* Row 2 */}
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            setActiveDrilldown('overdue');
-          }}
-          spotlightColor="rgba(245, 158, 11, 0.1)"
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-5"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>OVERDUE</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={overdueItems100d.length} />
-          </div>
-          <div
-            className={`text-[11px] sm:text-xs font-medium mt-1 ${
-              overdueItems100d.length === 0 ? 'text-zinc-300' : 'text-amber-400'
-            }`}
+          <SpotlightCard
+            tilt
+            onClick={() => {
+              playClick();
+              setCategoryFilter('Available');
+              const searchEl = document.querySelector<HTMLInputElement>('input[data-global-search="true"], input[type="text"]');
+              if (searchEl) searchEl.focus();
+            }}
+            spotlightColor="rgba(244, 244, 245, 0.08)"
+            className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-2"
           >
-            {overdueItems100d.length === 0 ? 'Nothing overdue (≥100d)' : `${overdueItems100d.length} overdue parts`}
-          </div>
-        </SpotlightCard>
+            <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              <span>AVAILABLE NOW</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
+              <AnimatedNumber value={availableCount} />
+            </div>
+            <div className="text-[11px] sm:text-xs text-zinc-300 font-medium mt-1">
+              {reservedCount > 0 ? `${reservedCount} reserved · ready in pit` : 'Ready in storage'}
+            </div>
+          </SpotlightCard>
 
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            onNavigateTab('logs');
-          }}
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-6"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>ACTIVITY LOG</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={logs.length} />
-          </div>
-          <div className="text-[11px] sm:text-xs text-zinc-400 mt-1">Recorded entries</div>
-        </SpotlightCard>
+          <SpotlightCard
+            tilt
+            onClick={() => {
+              playClick();
+              setActiveDrilldown('overdue');
+            }}
+            spotlightColor="rgba(245, 158, 11, 0.1)"
+            className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-3 flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase truncate">
+                <span>CHECKED OUT</span>
+              </div>
+              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
+                <AnimatedNumber value={checkedOutCount} />
+              </div>
+              <div className="text-[11px] sm:text-xs text-amber-400 font-medium mt-1 truncate">
+                {utilizationRate}% across {activeBorrowersCount} teams
+              </div>
+            </div>
+            <div className="shrink-0 hidden xs:block sm:block">
+              <AnimatedRingGauge
+                percent={Number(utilizationRate)}
+                size={44}
+                strokeWidth={4}
+                strokeColor="#c52329"
+              />
+            </div>
+          </SpotlightCard>
 
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            setActiveDrilldown('readiness');
-          }}
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-7"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>BORROWERS</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={activeBorrowersCount} />
-          </div>
-          <div className="text-[11px] sm:text-xs text-zinc-400 mt-1">{CLUB_TEAMS.length} club teams &amp; RECF</div>
-        </SpotlightCard>
+          <SpotlightCard
+            tilt
+            onClick={() => {
+              playClick();
+              setActiveDrilldown(totalRepairFlagsCount > 0 ? 'maintenance' : 'overdue');
+            }}
+            spotlightColor="rgba(197, 35, 41, 0.14)"
+            className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-4"
+          >
+            <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              <span>REPAIR &amp; ALERTS</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
+              <AnimatedNumber value={totalRepairFlagsCount + overdueItems100d.length} />
+            </div>
+            <div className="text-[11px] sm:text-xs font-medium mt-1 text-amber-400 truncate">
+              {totalRepairFlagsCount} repair · {overdueItems100d.length} overdue
+            </div>
+          </SpotlightCard>
+        </div>
 
-        <SpotlightCard
-          tilt
-          onClick={() => {
-            playClick();
-            setActiveDrilldown('maintenance');
-          }}
-          spotlightColor="rgba(245, 158, 11, 0.1)"
-          className="bg-[#111114] border border-[#27272d] rounded-xl p-3.5 sm:p-5 cursor-pointer group card-hover-lift shadow-sm animate-card-enter stagger-8"
-        >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-            <span>REPAIR FLAGS</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+        {/* Unboxed Secondary Quick Stats Strip */}
+        <div className="px-1 flex items-center justify-between gap-x-4 gap-y-1.5 flex-wrap text-xs text-zinc-400 font-mono">
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                onNavigateTab('logs');
+              }}
+              className="hover:text-zinc-100 transition-colors"
+            >
+              Activity Log <strong className="text-zinc-100">{logs.length}</strong>
+            </button>
+            <span className="text-zinc-700" aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setActiveDrilldown('readiness');
+              }}
+              className="hover:text-zinc-100 transition-colors"
+            >
+              Active Teams <strong className="text-zinc-100">{activeBorrowersCount}</strong>/{CLUB_TEAMS.length}
+            </button>
+            <span className="text-zinc-700" aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setActiveDrilldown('overdue');
+              }}
+              className="hover:text-zinc-100 transition-colors"
+            >
+              Held 14d+ <strong className={longHeldItems.length > 0 ? 'text-amber-400' : 'text-zinc-200'}>{longHeldItems.length}</strong>
+            </button>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-zinc-100 mt-1.5 sm:mt-2">
-            <AnimatedNumber value={totalRepairFlagsCount} />
-          </div>
-          <div className="text-[11px] sm:text-xs font-medium text-amber-400 mt-1">
-            {totalRepairFlagsCount} {totalRepairFlagsCount === 1 ? 'flagged item' : 'flagged items'}
-          </div>
-        </SpotlightCard>
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setActiveDrilldown('maintenance');
+            }}
+            className="hover:text-red-300 transition-colors text-zinc-400"
+          >
+            Inspect repair queue &rarr;
+          </button>
+        </div>
       </div>
 
       {/* 4. Bottom Section: Category Table & Live Feed (Left) vs Active Checkouts & Team Matrix (Right) */}
@@ -1106,8 +1229,11 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                     className="w-full p-3 rounded-xl bg-[#09090b] border border-[#27272d] text-left space-y-2 active:scale-[0.99] transition-transform"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-zinc-100">{row.name}</span>
-                      <span className="text-xs font-mono text-zinc-300 tabular-nums">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CategoryIcon category={row.targetCategory} size="sm" />
+                        <span className="text-xs font-bold text-zinc-100 truncate">{row.name}</span>
+                      </div>
+                      <span className="text-xs font-mono text-zinc-300 tabular-nums shrink-0">
                         <strong className="text-zinc-100">{row.available}</strong>/{row.total} ready ({row.percentAvail}%)
                       </span>
                     </div>
@@ -1152,7 +1278,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                         className="hover:bg-[#1a1a1f] cursor-pointer transition-colors group animate-row-enter"
                       >
                         <td className="py-3 px-3 font-medium text-zinc-100 group-hover:text-red-400 transition-colors">
-                          {row.name}
+                          <div className="flex items-center gap-2">
+                            <CategoryIcon category={row.targetCategory} size="sm" />
+                            <span>{row.name}</span>
+                          </div>
                         </td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums text-zinc-300">
                           {row.total}

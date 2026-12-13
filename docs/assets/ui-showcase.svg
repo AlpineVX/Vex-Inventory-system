@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="Desktop Command Center and Mobile Pit Interface Showcase">
+  <defs>
+    <linearGradient id="screenBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="100%" stop-color="#111114" />
+    </linearGradient>
+    <linearGradient id="crimsonAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c52329" />
+      <stop offset="100%" stop-color="#dc2626" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Showcase Surface -->
+  <rect x="0" y="0" width="1200" height="470" rx="18" fill="#060608" stroke="#27272d" stroke-width="1.5" />
+
+  <!-- Section Title Strip -->
+  <text x="36" y="34" fill="#f4f4f5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" letter-spacing="0.4">
+    ADAPTIVE PIT &amp; SHOP INTERFACE — DESKTOP COMMAND CENTER + ONE-HANDED MOBILE SHELL
+  </text>
+  <rect x="975" y="18" width="190" height="24" rx="6" fill="#18181b" stroke="#27272d" />
+  <text x="1070" y="34" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600">
+    BREAKPOINT &lt; 768PX
+  </text>
+
+  <!-- ========================================================= -->
+  <!-- LEFT: DESKTOP COMMAND CENTER MOCKUP                       -->
+  <!-- ========================================================= -->
+  <g transform="translate(36, 54)">
+    <rect x="0" y="0" width="810" height="384" rx="14" fill="url(#screenBg)" stroke="#27272d" stroke-width="1.5" />
+
+    <!-- Top Desktop Navbar -->
+    <rect x="0" y="0" width="810" height="46" rx="14" fill="#111114" />
+    <rect x="0" y="32" width="810" height="14" fill="#111114" />
+    <line x1="0" y1="46" x2="810" y2="46" stroke="#27272d" />
+    <circle cx="22" cy="23" r="5" fill="#c52329" />
+    <circle cx="38" cy="23" r="5" fill="#3f3f46" />
+    <circle cx="54" cy="23" r="5" fill="#3f3f46" />
+
+    <!-- Nav tabs -->
+    <rect x="86" y="11" width="76" height="24" rx="6" fill="#1f1f25" stroke="#c52329" />
+    <text x="124" y="27" text-anchor="middle" fill="#f4f4f5" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">Overview</text>
+    <text x="196" y="27" text-anchor="middle" fill="#a1a1aa" font-family="-apple-system, sans-serif" font-size="11">Inventory</text>
+    <text x="266" y="27" text-anchor="middle" fill="#a1a1aa" font-family="-apple-system, sans-serif" font-size="11">Teams</text>
+    <text x="330" y="27" text-anchor="middle" fill="#a1a1aa" font-family="-apple-system, sans-serif" font-size="11">Pack List</text>
+    <text x="386" y="27" text-anchor="middle" fill="#a1a1aa" font-family="-apple-system, sans-serif" font-size="11">Log</text>
+
+    <!-- Desktop Right Controls -->
+    <rect x="572" y="11" width="114" height="24" rx="6" fill="#18181b" stroke="#27272d" />
+    <text x="629" y="27" text-anchor="middle" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="10.5">Synced just now</text>
+    <rect x="696" y="11" width="96" height="24" rx="6" fill="url(#crimsonAccent)" />
+    <text x="744" y="27" text-anchor="middle" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">+ Check Out</text>
+
+    <!-- Pit Session Banner -->
+    <g transform="translate(20, 60)">
+      <rect x="0" y="0" width="770" height="40" rx="8" fill="#181113" stroke="#c52329" stroke-opacity="0.55" />
+      <text x="14" y="17" fill="#f4f4f5" font-family="-apple-system, sans-serif" font-size="11" font-weight="700">Your Pit Session · student@ltisdschools.org</text>
+      <text x="14" y="31" fill="#a1a1aa" font-family="-apple-system, sans-serif" font-size="10">Quick 1-tap return for active parts borrowed during today's session</text>
+      <rect x="556" y="8" width="96" height="24" rx="5" fill="#27272d" />
+      <text x="604" y="24" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="10">Return VEXSOL-1</text>
+      <rect x="660" y="8" width="96" height="24" rx="5" fill="#27272d" />
+      <text x="708" y="24" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="10">Return VEXB-2</text>
+    </g>
+
+    <!-- 4-Card KPI Row -->
+    <g transform="translate(20, 112)" font-family="-apple-system, sans-serif">
+      <rect x="0" y="0" width="182" height="68" rx="9" fill="#141418" stroke="#27272d" />
+      <text x="14" y="22" fill="#a1a1aa" font-size="10.5" font-weight="600">TOTAL CATALOG</text>
+      <text x="14" y="50" fill="#f4f4f5" font-size="24" font-weight="800">179</text>
+      <text x="68" y="50" fill="#71717a" font-size="11">parts</text>
+
+      <rect x="196" y="0" width="182" height="68" rx="9" fill="#141418" stroke="#27272d" />
+      <text x="210" y="22" fill="#a1a1aa" font-size="10.5" font-weight="600">AVAILABLE READY</text>
+      <text x="210" y="50" fill="#f4f4f5" font-size="24" font-weight="800">138</text>
+      <rect x="266" y="34" width="54" height="18" rx="4" fill="#27272d" />
+      <text x="293" y="47" text-anchor="middle" fill="#e4e4e7" font-size="10" font-weight="700">77%</text>
+
+      <rect x="392" y="0" width="182" height="68" rx="9" fill="#141418" stroke="#27272d" />
+      <text x="406" y="22" fill="#f59e0b" font-size="10.5" font-weight="600">CHECKED OUT</text>
+      <text x="406" y="50" fill="#f59e0b" font-size="24" font-weight="800">41</text>
+      <text x="444" y="50" fill="#a1a1aa" font-size="10.5">across 7 teams</text>
+
+      <rect x="588" y="0" width="182" height="68" rx="9" fill="#141418" stroke="#c52329" stroke-opacity="0.65" />
+      <text x="602" y="22" fill="#f87171" font-size="10.5" font-weight="600">TOURNAMENT HOLD</text>
+      <text x="602" y="50" fill="#f4f4f5" font-size="24" font-weight="800">6</text>
+      <rect x="630" y="34" width="52" height="18" rx="4" fill="#c52329" />
+      <text x="656" y="47" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">HOLD</text>
+    </g>
+
+    <!-- 3-Bay Visual Cabinet Selector -->
+    <g transform="translate(20, 194)" font-family="-apple-system, sans-serif">
+      <text x="0" y="10" fill="#a1a1aa" font-size="10.5" font-weight="700" letter-spacing="0.5">CABINET BAY LOCATOR</text>
+      <rect x="0" y="20" width="248" height="66" rx="8" fill="#141418" stroke="#27272d" />
+      <text x="14" y="40" fill="#f4f4f5" font-size="12" font-weight="700">Cabinet 1</text>
+      <text x="14" y="55" fill="#a1a1aa" font-size="10.5">Brains &amp; Radios · 50 parts</text>
+      <rect x="14" y="66" width="220" height="6" rx="3" fill="#27272d" />
+      <rect x="14" y="66" width="196" height="6" rx="3" fill="#c52329" />
+
+      <rect x="261" y="20" width="248" height="66" rx="8" fill="#141418" stroke="#27272d" />
+      <text x="275" y="40" fill="#f4f4f5" font-size="12" font-weight="700">Pneumatics Cabinet</text>
+      <text x="275" y="55" fill="#a1a1aa" font-size="10.5">Solenoids · 31 parts</text>
+      <rect x="275" y="66" width="220" height="6" rx="3" fill="#27272d" />
+      <rect x="275" y="66" width="180" height="6" rx="3" fill="#f4f4f5" />
+
+      <rect x="522" y="20" width="248" height="66" rx="8" fill="#141418" stroke="#27272d" />
+      <text x="536" y="40" fill="#f4f4f5" font-size="12" font-weight="700">Sensor Cabinet</text>
+      <text x="536" y="55" fill="#a1a1aa" font-size="10.5">Optical · Distance · IMU · Rot · 98 parts</text>
+      <rect x="536" y="66" width="220" height="6" rx="3" fill="#27272d" />
+      <rect x="536" y="66" width="132" height="6" rx="3" fill="#f59e0b" />
+    </g>
+
+    <!-- Sample Inventory Rows with CategoryIcon & Hold/Age Badges -->
+    <g transform="translate(20, 294)" font-family="-apple-system, sans-serif">
+      <rect x="0" y="0" width="770" height="34" rx="7" fill="#141418" stroke="#27272d" />
+      <rect x="10" y="7" width="20" height="20" rx="5" fill="#c52329" fill-opacity="0.2" stroke="#c52329" />
+      <text x="42" y="21" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">VEXB-2</text>
+      <text x="128" y="21" fill="#a1a1aa" font-size="11">V5 Robot Brain</text>
+      <rect x="330" y="8" width="52" height="18" rx="4" fill="#c52329" />
+      <text x="356" y="21" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">HOLD</text>
+      <text x="410" y="21" fill="#d4d4d8" font-size="11">Cabinet 1</text>
+      <text x="690" y="21" fill="#f4f4f5" font-size="11" font-weight="600">Available</text>
+
+      <rect x="0" y="40" width="770" height="34" rx="7" fill="#141418" stroke="#27272d" />
+      <rect x="10" y="47" width="20" height="20" rx="5" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" />
+      <text x="42" y="61" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">VEXS-DIST-4</text>
+      <text x="128" y="61" fill="#a1a1aa" font-size="11">Distance Sensor</text>
+      <rect x="330" y="48" width="66" height="18" rx="4" fill="#451a03" stroke="#f59e0b" />
+      <text x="363" y="61" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700">654T · 14d+</text>
+      <text x="410" y="61" fill="#d4d4d8" font-size="11">Sensor Cabinet</text>
+      <text x="690" y="61" fill="#f59e0b" font-size="11" font-weight="600">Checked Out</text>
+    </g>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT: MOBILE PHONE PIT VIEW + BOTTOM SHEET MENU          -->
+  <!-- ========================================================= -->
+  <g transform="translate(874, 54)" font-family="-apple-system, sans-serif">
+    <rect x="0" y="0" width="290" height="384" rx="26" fill="#09090b" stroke="#3f3f46" stroke-width="2.5" />
+
+    <!-- Top Mobile Header -->
+    <rect x="12" y="14" width="266" height="44" rx="12" fill="#111114" stroke="#27272d" />
+    <circle cx="30" cy="36" r="8" fill="#c52329" />
+    <text x="46" y="34" fill="#f4f4f5" font-size="11.5" font-weight="700">VEX 654 Pit</text>
+    <text x="46" y="47" fill="#71717a" font-size="9.5">Synced 1m ago</text>
+    <rect x="218" y="24" width="48" height="24" rx="6" fill="#1f1f25" stroke="#27272d" />
+    <text x="242" y="39" text-anchor="middle" fill="#e4e4e7" font-size="10" font-weight="600">Menu</text>
+
+    <!-- Compact Search + Snap Category Rail -->
+    <rect x="12" y="66" width="212" height="34" rx="8" fill="#141418" stroke="#27272d" />
+    <text x="24" y="87" fill="#71717a" font-size="11">Search VEX ID or team...</text>
+    <rect x="232" y="66" width="46" height="34" rx="8" fill="#18181b" stroke="#27272d" />
+    <text x="255" y="87" text-anchor="middle" fill="#e4e4e7" font-size="10" font-weight="600">Filter</text>
+
+    <!-- Snap-X Category Pills -->
+    <g transform="translate(12, 108)">
+      <rect x="0" y="0" width="44" height="24" rx="6" fill="#c52329" />
+      <text x="22" y="16" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">All</text>
+      <rect x="50" y="0" width="60" height="24" rx="6" fill="#18181b" stroke="#27272d" />
+      <text x="80" y="16" text-anchor="middle" fill="#d4d4d8" font-size="10">Brains</text>
+      <rect x="116" y="0" width="70" height="24" rx="6" fill="#18181b" stroke="#27272d" />
+      <text x="151" y="16" text-anchor="middle" fill="#d4d4d8" font-size="10">Distance</text>
+      <rect x="192" y="0" width="74" height="24" rx="6" fill="#18181b" stroke="#27272d" />
+      <text x="229" y="16" text-anchor="middle" fill="#d4d4d8" font-size="10">Solenoids</text>
+    </g>
+
+    <!-- Mobile Part Card -->
+    <g transform="translate(12, 142)">
+      <rect x="0" y="0" width="266" height="80" rx="11" fill="#141418" stroke="#27272d" />
+      <rect x="12" y="14" width="26" height="26" rx="7" fill="#c52329" fill-opacity="0.2" stroke="#c52329" />
+      <text x="48" y="25" fill="#f4f4f5" font-family="ui-monospace, monospace" font-size="12" font-weight="700">VEXSOL-1</text>
+      <text x="48" y="40" fill="#a1a1aa" font-size="10">Pneumatics Cabinet · Solenoid</text>
+      <rect x="206" y="14" width="48" height="20" rx="5" fill="#451a03" stroke="#f59e0b" />
+      <text x="230" y="28" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700">OUT 8d</text>
+      <rect x="12" y="50" width="242" height="22" rx="6" fill="#1f1f25" />
+      <text x="133" y="65" text-anchor="middle" fill="#e4e4e7" font-size="10" font-weight="600">Held by 654V · Tap to Check In</text>
+    </g>
+
+    <!-- Slide-up Bottom Sheet Menu Preview -->
+    <g transform="translate(12, 234)">
+      <rect x="0" y="0" width="266" height="136" rx="16" fill="#141418" stroke="#c52329" stroke-opacity="0.65" />
+      <rect x="113" y="8" width="40" height="4" rx="2" fill="#3f3f46" />
+      <text x="16" y="30" fill="#f4f4f5" font-size="11.5" font-weight="700">Thumb-Friendly Bottom Menu</text>
+      <rect x="14" y="40" width="238" height="36" rx="8" fill="#1f1f25" stroke="#27272d" />
+      <text x="28" y="62" fill="#f4f4f5" font-size="11" font-weight="600">Quick Check Out / Check In (48px)</text>
+      <rect x="14" y="84" width="115" height="36" rx="8" fill="#c52329" />
+      <text x="71" y="106" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">Sync Now</text>
+      <rect x="137" y="84" width="115" height="36" rx="8" fill="#1f1f25" stroke="#27272d" />
+      <text x="194" y="106" text-anchor="middle" fill="#e4e4e7" font-size="10.5" font-weight="600">QR Bin Labels</text>
+    </g>
+  </g>
+</svg>

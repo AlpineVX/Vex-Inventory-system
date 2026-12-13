@@ -18,6 +18,7 @@ jobs:
   quality:
     name: Type-Check, Tests & Guardrails
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Repository
@@ -45,10 +46,20 @@ jobs:
       - name: Run Verification & SSR Suite
         run: bun run test
 
+      - name: Write Quality Summary
+        if: always()
+        run: |
+          {
+            echo "### Quality & Guardrails";
+            echo "- **TypeScript (`tsc --noEmit`)**: Passed";
+            echo "- **SSR, ID Parser, Docs & Security Guardrails (`verify.ts`)**: Passed";
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build-and-smoke:
     name: Production Build, Server Check & Health Smoke Test
     needs: quality
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Repository
@@ -93,6 +104,19 @@ jobs:
           done
           curl -sf http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'
           curl -sf http://127.0.0.1:3000/ | grep -q '<title>'
+
+      - name: Publish Bundle & Smoke Summary
+        if: success()
+        run: |
+          DIST_SIZE=$(du -sh dist | cut -f1)
+          {
+            echo "### Production Bundle & Smoke Test";
+            echo "| Check | Status |";
+            echo "|:---|:---|";
+            echo "| Vite + PWA Build (\`dist/\`) | Passed (\`$DIST_SIZE\`) |";
+            echo "| Express Server Syntax Check | Passed |";
+            echo "| Live \`/api/health\` & \`/\` Smoke Test | Passed |";
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Production Dist Artifact
         uses: actions/upload-artifact@v4

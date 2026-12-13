@@ -62,6 +62,7 @@ const OFFLINE_QUEUE_KEY = 'vex_offline_sync_queue';
 const CUSTOM_PARTS_KEY = 'vex_admin_custom_parts_v1';
 const RETIRED_PARTS_KEY = 'vex_admin_retired_parts_v1';
 const PART_META_OVERRIDES_KEY = 'vex_admin_part_overrides_v1';
+const RESERVED_PARTS_KEY = 'vex_admin_reserved_parts_v1';
 
 interface PartMetaOverride {
   itemName?: string;
@@ -140,6 +141,24 @@ function savePartMetaOverrides(overrides: Record<string, PartMetaOverride>) {
   } catch {}
 }
 
+function loadReservedParts(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(RESERVED_PARTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map((x) => String(x).toUpperCase()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveReservedParts(ids: string[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(RESERVED_PARTS_KEY, JSON.stringify(ids));
+  } catch {}
+}
+
 function applyConditionMap(list: InventoryItem[], map: Record<string, ItemCondition>): InventoryItem[] {
   return list.map((item) => {
     const rawId = String(item.itemId || '');
@@ -152,6 +171,7 @@ function applyConditionMap(list: InventoryItem[], map: Record<string, ItemCondit
 
 function mergeAdminPartOverrides(baseList: InventoryItem[]): InventoryItem[] {
   const retiredSet = new Set(loadRetiredParts().map((id) => id.toUpperCase()));
+  const reservedSet = new Set(loadReservedParts().map((id) => id.toUpperCase()));
   const overrides = loadPartMetaOverrides();
   const customParts = loadCustomParts();
   const existingKeys = new Set<string>();
@@ -168,7 +188,11 @@ function mergeAdminPartOverrides(baseList: InventoryItem[]): InventoryItem[] {
       existingKeys.add(raw);
       existingKeys.add(norm);
       const ov = overrides[norm] || overrides[raw];
-      return ov ? { ...item, ...ov } : item;
+      const isReserved = reservedSet.has(raw) || reservedSet.has(norm);
+      return {
+        ...(ov ? { ...item, ...ov } : item),
+        ...(isReserved ? { reserved: true } : { reserved: false }),
+      };
     });
 
   for (const cp of customParts) {
@@ -176,7 +200,11 @@ function mergeAdminPartOverrides(baseList: InventoryItem[]): InventoryItem[] {
     const norm = normalizeItemId(cp.itemId, cp.category).toUpperCase();
     if (!retiredSet.has(raw) && !retiredSet.has(norm) && !existingKeys.has(raw) && !existingKeys.has(norm)) {
       const ov = overrides[norm] || overrides[raw];
-      merged.push(ov ? { ...cp, ...ov } : cp);
+      const isReserved = reservedSet.has(raw) || reservedSet.has(norm);
+      merged.push({
+        ...(ov ? { ...cp, ...ov } : cp),
+        ...(isReserved ? { reserved: true } : { reserved: false }),
+      });
       existingKeys.add(norm);
     }
   }
@@ -830,6 +858,57 @@ export default function App() {
     },
     [addToast]
   );
+
+  // Toggle Competition Reserve Lock (Admin only)
+  const handleToggleItemReserved = useCallback(
+    (item: InventoryItem) => {
+      if (!adminSettings.isUnlocked) {
+        handleOpenAdminUnlock();
+        addToast('info', 'Admin Access Required', 'Reserving tournament spares requires admin unlock.');
+        return;
+      }
+
+      const normKey = normalizeItemId(String(item.itemId || ''), item.category).toUpperCase();
+      const rawUpper = String(item.itemId || '').toUpperCase();
+      const currentlyReserved = Boolean(item.reserved);
+      const nextReserved = !currentlyReserved;
+
+      const list = loadReservedParts().filter((id) => id !== normKey && id !== rawUpper);
+      if (nextReserved) {
+        list.push(normKey);
+      }
+      saveReservedParts(list);
+
+      setItems((prev) => {
+        const next = prev.map((it) => {
+          const itRaw = String(it.itemId || '').toUpperCase();
+          const itNorm = normalizeItemId(it.itemId, it.category).toUpperCase();
+          return itNorm === normKey || itRaw === rawUpper ? { ...it, reserved: nextReserved } : it;
+        });
+        saveCachedInventory(next);
+        return next;
+      });
+
+      addToast(
+        nextReserved ? 'info' : 'success',
+        nextReserved ? `${item.itemId} Reserved for Competition` : `${item.itemId} Unreserved`,
+        nextReserved
+          ? 'Students will see a tournament hold notice before checking this spare out.'
+          : 'Part is open for normal pit checkouts again.'
+      );
+    },
+    [adminSettings.isUnlocked, addToast]
+  );
+
+  const handleClearLastBorrowerEmail = useCallback(() => {
+    setLastBorrowerEmail('');
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('vex_last_borrower_email');
+      } catch {}
+    }
+    addToast('info', 'Saved Email Cleared', 'You can enter any student email on the next checkout.');
+  }, [addToast]);
 
   // Check In / Check Out submission (supports batch mode, offline queue, condition flags & Undo toast)
   const handleSubmitAction = async (
@@ -1546,6 +1625,7 @@ export default function App() {
       conditionMap: loadConditionMap(),
       customParts: loadCustomParts(),
       retiredParts: loadRetiredParts(),
+      reservedParts: loadReservedParts(),
       partMetaOverrides: loadPartMetaOverrides(),
       packList: packListSnapshot,
       adminSettings: {
@@ -1587,6 +1667,9 @@ export default function App() {
       }
       if (Array.isArray(parsed.retiredParts)) {
         saveRetiredParts(parsed.retiredParts);
+      }
+      if (Array.isArray(parsed.reservedParts)) {
+        saveReservedParts(parsed.reservedParts);
       }
       if (parsed.partMetaOverrides && typeof parsed.partMetaOverrides === 'object') {
         savePartMetaOverrides(parsed.partMetaOverrides);
@@ -1640,6 +1723,7 @@ export default function App() {
     saveConditionMap({});
     saveCustomParts([]);
     saveRetiredParts([]);
+    saveReservedParts([]);
     savePartMetaOverrides({});
 
     const factory = generateDefaultInventory();
@@ -1776,6 +1860,10 @@ export default function App() {
                   onClearAllRepairFlags={handleClearAllRepairFlags}
                   onOpenSettings={handleOpenSettingsProtected}
                   onOpenLabelPrinter={() => setIsLabelPrinterOpen(true)}
+                  syncStatus={syncStatus}
+                  onSyncNow={handleManualSync}
+                  lastBorrowerEmail={lastBorrowerEmail}
+                  onClearBorrowerEmail={handleClearLastBorrowerEmail}
                   isMobileMode={isMobile}
                 />
               )}
@@ -1790,6 +1878,7 @@ export default function App() {
                   onBatchAction={handleBatchInventoryAction}
                   onBatchSetCondition={handleBatchSetCondition}
                   onToggleCondition={handleToggleItemCondition}
+                  onToggleReserved={handleToggleItemReserved}
                   onAddParts={handleAddInventoryItems}
                   onUpdateItemDetails={handleUpdateItemDetails}
                   onDeleteItem={handleDeleteItem}
